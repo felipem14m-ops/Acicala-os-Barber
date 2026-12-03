@@ -1,0 +1,15 @@
+{
+    "name": "Acicalaos Barber",
+    "short_name": "Acicalaos",
+    "description": "Reserva tu corte en Acicalaos Barber.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#040806",
+    "theme_color": "#040806",
+    "lang": "es-CO",
+    "icons": [
+        { "src": "/images/acicalaos-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    ]
+}

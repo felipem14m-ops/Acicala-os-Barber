@@ -1,0 +1,562 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../js/**/*.vue';
+
+/* Fuentes incluidas en el proyecto (funcionan sin internet). */
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 300; font-display: swap; src: url('../fonts/outfit-latin-300-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/outfit-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/outfit-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/outfit-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/outfit-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/bebas-neue-latin-400-normal.woff2') format('woff2'); }
+
+/*
+|--------------------------------------------------------------------------
+| Acicalaos Barber · Sistema de diseño "Neón esmeralda"
+|--------------------------------------------------------------------------
+| Verde neón del mural sobre negro profundo, superficies de vidrio translúcido
+| y brillo neón solo en las acciones principales. Sin dorado.
+| (Mismo sistema que el archivo de Figma "Acicalaos Barber · Sistema de diseño").
+*/
+@theme {
+    --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Bebas Neue', 'Outfit', ui-sans-serif, system-ui, sans-serif;
+
+    /* Marca */
+    --color-ink: #040806;           /* fondo principal */
+    --color-deep: #08130d;          /* fondo de secciones */
+    --color-forest: #064e2b;        /* esmeralda profundo */
+    --color-jade: #0fa958;          /* esmeralda */
+    --color-neon: #22e36b;          /* verde neón (acción principal) */
+    --color-mint: #b9f8d0;          /* texto sobre verde translúcido */
+    /* Texto translúcido: deja ver el vidrio y las luces de fondo */
+    --color-fg: rgb(240 255 246 / 0.92);   /* texto principal */
+    --color-muted: rgb(225 245 233 / 0.58); /* texto secundario */
+    --color-soft: rgb(225 245 233 / 0.38);  /* texto terciario */
+    --color-danger: #ff4d5e;        /* rojo de las luces del mural */
+    --color-info: #5ce1e6;
+    --color-warn: #f5c542;
+
+    /* Nombres heredados: se conservan para no romper vistas existentes,
+       pero ahora apuntan a la paleta verde sobre oscuro. */
+    --color-charcoal: #0c1a13;
+    --color-charcoal-soft: #12241a;
+    --color-barber: #22e36b;
+    --color-barber-dark: #1bc75c;
+    --color-barber-light: rgb(34 227 107 / 0.12);
+    --color-steel: #0fa958;
+    --color-steel-dark: #0b8a47;
+    --color-steel-light: rgb(15 169 88 / 0.16);
+    --color-cream: #08130d;
+    --color-cream-dark: rgb(255 255 255 / 0.07);
+    --color-graphite: rgb(225 245 233 / 0.58);
+
+    --shadow-glow: 0 0 28px rgb(34 227 107 / 0.45), 0 10px 40px -6px rgb(34 227 107 / 0.3);
+    --shadow-glass: 0 20px 50px -10px rgb(0 0 0 / 0.55);
+
+    --animate-marquee: marquee 38s linear infinite;
+    --animate-float: float 7s ease-in-out infinite;
+    --animate-pulse-glow: pulse-glow 2.6s ease-in-out infinite;
+    --animate-bell: bell 0.9s ease-in-out;
+}
+
+@keyframes bell {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(14deg); }
+    30% { transform: rotate(-12deg); }
+    45% { transform: rotate(9deg); }
+    60% { transform: rotate(-6deg); }
+    75% { transform: rotate(3deg); }
+}
+
+@keyframes marquee {
+    to { transform: translateX(-50%); }
+}
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+@keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(34 227 107 / 0.55); }
+    50% { box-shadow: 0 0 0 8px rgb(34 227 107 / 0); }
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+        scroll-behavior: smooth;
+    }
+    body {
+        @apply bg-ink font-sans text-fg antialiased;
+    }
+    ::selection {
+        background: rgb(34 227 107 / 0.35);
+        color: #fff;
+    }
+    /* Inputs nativos (fecha, hora, checkbox) con acento verde */
+    input, select, textarea {
+        accent-color: var(--color-neon);
+    }
+    input[type='date']::-webkit-calendar-picker-indicator,
+    input[type='time']::-webkit-calendar-picker-indicator {
+        filter: invert(1) opacity(0.6);
+    }
+    :focus-visible {
+        outline-color: var(--color-neon);
+    }
+    /* Barra de scroll discreta */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(34 227 107 / 0.35) transparent;
+    }
+}
+
+/* Área táctil mínima de 44 px (Apple HIG / Material) sin cambiar el tamaño visual del elemento. */
+@utility tap {
+    position: relative;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: min(0px, calc((100% - 44px) / 2));
+    }
+}
+
+/* Vidrio translúcido: la base de todas las superficies */
+@utility glass {
+    @apply border border-white/10 bg-white/[0.05] shadow-glass backdrop-blur-xl;
+}
+@utility glass-strong {
+    @apply border border-white/15 bg-white/[0.09] shadow-glass backdrop-blur-2xl;
+}
+@utility glass-green {
+    @apply border border-neon/40 bg-neon/10 backdrop-blur-xl;
+}
+@utility btn {
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-[26px] py-[14px] text-[15px] leading-none font-semibold tracking-[0.01em] whitespace-nowrap transition duration-300 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none;
+}
+
+@layer components {
+    .card {
+        @apply glass rounded-3xl p-5;
+    }
+    .input {
+        @apply w-full rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-fg backdrop-blur-md transition duration-200 placeholder:text-muted/60 hover:border-white/20 focus:border-neon/70 focus:bg-white/[0.08] focus:ring-4 focus:ring-neon/15 focus:outline-none;
+    }
+    .label {
+        @apply mb-1.5 block text-sm font-medium text-muted;
+    }
+    .link {
+        @apply tap font-medium text-neon underline-offset-4 transition hover:text-mint hover:underline;
+    }
+
+    /* Botones */
+    .btn-primary {
+        @apply btn bg-neon text-ink shadow-glow hover:-translate-y-0.5 hover:bg-[#3ff07f];
+    }
+    /* Brillo que cruza el botón principal al pasar el cursor */
+    .btn-primary::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+        transform: translateX(-120%);
+        transition: transform 700ms ease;
+    }
+    .btn-primary:hover::after {
+        transform: translateX(120%);
+    }
+    .btn-glass {
+        @apply btn border border-white/15 bg-white/[0.08] text-fg backdrop-blur-xl hover:-translate-y-0.5 hover:border-neon/50 hover:bg-white/[0.12];
+    }
+    .btn-green {
+        @apply btn border border-neon/50 bg-neon/10 text-mint backdrop-blur-xl hover:-translate-y-0.5 hover:bg-neon/20 hover:shadow-glow;
+    }
+    .btn-ghost {
+        @apply btn text-muted hover:bg-white/[0.06] hover:text-fg;
+    }
+
+    /* Títulos */
+    /* Etiqueta superior (Figma: Label/Overline · Outfit Medium 12 · 22 % de espaciado) */
+    .eyebrow {
+        @apply inline-flex items-center gap-3 text-xs font-medium tracking-[0.22em] text-neon/90 uppercase;
+    }
+    .eyebrow::before {
+        content: '';
+        @apply h-px w-8 bg-gradient-to-r from-transparent to-neon;
+    }
+    /* Títulos (Figma: Display · Bebas Neue, texto blanco translúcido) */
+    .display {
+        @apply font-display leading-[0.92] tracking-[0.01em] text-white/90 uppercase;
+    }
+    .page-title {
+        @apply font-display text-5xl leading-none tracking-[0.01em] text-white/90 uppercase sm:text-6xl;
+    }
+    /* ---- Estilos de texto exactos del Figma ---- */
+    .overline-label {
+        @apply text-xs leading-[1.2] font-medium tracking-[0.22em] text-neon/90 uppercase;
+    }
+    .display-xl {
+        @apply font-display text-[clamp(4.5rem,11vw,9.25rem)] leading-[0.95] tracking-[0.01em] text-white/90 uppercase;
+    }
+    .display-l {
+        @apply font-display text-[clamp(3rem,6.5vw,4.5rem)] leading-[0.95] tracking-[0.01em] text-white/90 uppercase;
+    }
+    .body-l {
+        @apply text-lg leading-[1.6] text-muted;
+    }
+    /* Panel de vidrio del Figma (Glass/Panel) */
+    .glass-card {
+        @apply border border-white/[0.14] bg-white/[0.06] shadow-[0_20px_50px_-10px_rgb(0_0_0_/_0.45)] backdrop-blur-xl;
+    }
+    .lead {
+        @apply text-lg leading-relaxed text-muted;
+    }
+    /* Verde neón translúcido con brillo (2.ª línea de los títulos en Figma) */
+    .text-glow {
+        color: rgb(34 227 107 / 0.92);
+        text-shadow: 0 0 32px rgb(34 227 107 / 0.45), 0 0 2px rgb(34 227 107 / 0.6);
+    }
+    /* Texto solo contorno, relleno translúcido */
+    .text-outline {
+        color: rgb(255 255 255 / 0.04);
+        -webkit-text-stroke: 1px rgb(255 255 255 / 0.35);
+    }
+}
+
+/* ---------- Fondo ambiental (luces verdes difusas + grano) ---------- */
+.ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.ambient::before,
+.ambient::after {
+    content: '';
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(120px);
+    opacity: 0.32;
+}
+.ambient::before {
+    width: 46rem;
+    height: 46rem;
+    top: -18rem;
+    right: -12rem;
+    background: radial-gradient(circle, #22e36b, transparent 65%);
+    animation: float 14s ease-in-out infinite;
+}
+.ambient::after {
+    width: 38rem;
+    height: 38rem;
+    bottom: -16rem;
+    left: -14rem;
+    background: radial-gradient(circle, #0fa958, transparent 65%);
+    animation: float 18s ease-in-out infinite reverse;
+}
+.grain {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.grid-lines {
+    background-image:
+        linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+/* ---------- Separador de secciones ---------- */
+/* Separador entre secciones: línea neón que se dibuja desde el centro al entrar */
+.section {
+    position: relative;
+    scroll-margin-top: calc(5rem + env(safe-area-inset-top, 0px));
+}
+.section.screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+/* Pantalla completa solo en pantallas grandes: en el celular dejaba huecos vacíos enormes entre secciones. */
+@media (min-width: 1024px) {
+    .section.screen {
+        min-height: 100svh;
+        padding-top: 4.5rem; /* deja libre el menú flotante */
+    }
+}
+.section.screen > :not(.section-rule):not(.absolute) {
+    width: 100%;
+}
+.section-rule {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(34 227 107 / 0.55) 50%, transparent);
+    box-shadow: 0 0 14px rgb(34 227 107 / 0.45);
+    transform: scaleX(0);
+    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.section-rule.is-visible {
+    transform: scaleX(1);
+}
+
+.divider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+.divider-line {
+    height: 1px;
+    flex: 1;
+    background: linear-gradient(90deg, transparent, rgb(34 227 107 / 0.55));
+    box-shadow: 0 0 12px rgb(34 227 107 / 0.35);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.divider-line:last-child {
+    background: linear-gradient(90deg, rgb(34 227 107 / 0.55), transparent);
+    transform-origin: left;
+}
+.divider.is-visible .divider-line {
+    transform: scaleX(1);
+}
+.divider-badge {
+    opacity: 0;
+    transform: scale(0.6) rotate(-30deg);
+    transition: opacity 700ms ease 300ms, transform 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms;
+}
+.divider.is-visible .divider-badge {
+    opacity: 1;
+    transform: none;
+}
+
+/* Títulos que suben línea por línea desde una máscara */
+.line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.06em;
+}
+.line-mask > span {
+    display: block;
+    transform: translateY(105%);
+    transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--line-delay, 0ms);
+}
+.is-visible .line-mask > span,
+.line-mask.is-visible > span {
+    transform: none;
+}
+
+/* Inclinación 3D al pasar el cursor (v-tilt) */
+.tilt {
+    transform-style: preserve-3d;
+    transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Efectos al hacer scroll (v-reveal) ---------- */
+[data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0) scale(0.98);
+    filter: blur(8px);
+    transition:
+        opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+        filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+[data-reveal='left'] { transform: translate3d(-60px, 0, 0); }
+[data-reveal='right'] { transform: translate3d(60px, 0, 0); }
+[data-reveal='zoom'] { transform: scale(0.9); }
+[data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+    filter: none;
+}
+
+/* Tarjeta con luz que sigue al cursor (v-spotlight) */
+.spotlight {
+    position: relative;
+    isolation: isolate;
+}
+.spotlight::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 300ms ease;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(34 227 107 / 0.16), transparent 45%);
+}
+.spotlight:hover::before {
+    opacity: 1;
+}
+
+/* ---------- Entrada de las pantallas de acceso (AuthShell) ---------- */
+.auth-sheen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.auth-sheen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgb(185 248 208 / 0.16) 50%, transparent 65%);
+    transform: translateX(-110%);
+}
+/* Solo si se permite movimiento: así los retrasos nunca dejan el formulario oculto.
+   "backwards" no deja transforms fijos que interfieran con los hover. */
+@media (prefers-reduced-motion: no-preference) {
+    .auth-mural { animation: auth-mural 1800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .auth-glow { animation: auth-fade 1400ms ease-out 150ms backwards; }
+    .auth-card { animation: auth-card 800ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards; }
+    .auth-logo { animation: auth-logo 800ms cubic-bezier(0.16, 1, 0.3, 1) 250ms backwards; }
+    .auth-sheen::before { animation: auth-sheen 1200ms ease-in-out 700ms backwards; }
+
+    .auth-content > :not(form),
+    .auth-content > form > * {
+        animation: auth-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--auth-delay, 400ms) backwards;
+    }
+    .auth-content > :nth-child(2) { --auth-delay: 460ms; }
+    .auth-content > form > :nth-child(1) { --auth-delay: 520ms; }
+    .auth-content > form > :nth-child(2) { --auth-delay: 580ms; }
+    .auth-content > form > :nth-child(3) { --auth-delay: 640ms; }
+    .auth-content > form > :nth-child(4) { --auth-delay: 700ms; }
+    .auth-content > form > :nth-child(5) { --auth-delay: 760ms; }
+    .auth-content > form > :nth-child(n + 6) { --auth-delay: 820ms; }
+}
+@keyframes auth-mural {
+    from { opacity: 0; transform: scale(1.12); }
+}
+@keyframes auth-fade {
+    from { opacity: 0; }
+}
+@keyframes auth-card {
+    from { opacity: 0; transform: translateY(28px) scale(0.97); }
+}
+@keyframes auth-logo {
+    from { opacity: 0; transform: scale(0.85); }
+}
+@keyframes auth-rise {
+    from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes auth-sheen {
+    to { transform: translateX(110%); }
+}
+
+/* ---------- Transiciones entre páginas ---------- */
+.page-enter-active,
+.page-leave-active {
+    transition: opacity 260ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1), filter 260ms ease;
+}
+.page-enter-from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+}
+.page-leave-to {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+/* Listas animadas (TransitionGroup) */
+.list-move,
+.list-enter-active,
+.list-leave-active {
+    transition: all 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.list-enter-from,
+.list-leave-to {
+    opacity: 0;
+    transform: translateY(10px);
+}
+.list-leave-active {
+    position: absolute;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 180ms ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+/* iPhone: respeta notch / Dynamic Island y bordes redondeados en horizontal */
+.safe-x {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 640px) {
+    .safe-x {
+        padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+        padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+    }
+}
+/* Variante para la portada (márgenes 20 px → 32 px) */
+.safe-x-wide {
+    padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 640px) {
+    .safe-x-wide {
+        padding-left: max(2rem, env(safe-area-inset-left, 0px));
+        padding-right: max(2rem, env(safe-area-inset-right, 0px));
+    }
+}
+/* Pie de página y barras fijas: respetan la barra de inicio del iPhone */
+.safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+/* Sin destello gris al tocar en Android/iOS; el estado :active ya da respuesta visual */
+a, button, [role='button'], label, summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+/* Evita el zoom automático de iOS al enfocar campos (necesita 16px) */
+@media (max-width: 639px) {
+    input, select, textarea { font-size: 16px !important; }
+}
+html { -webkit-text-size-adjust: 100%; }
+
+/* Panel desplegable (campana) */
+.drop-enter-active,
+.drop-leave-active {
+    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform-origin: top right;
+}
+.drop-enter-from,
+.drop-leave-to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        transition-duration: 0ms !important;
+        animation-duration: 0ms !important;
+    }
+    .divider-line, .divider-badge, .section-rule, .line-mask > span { transform: none !important; opacity: 1 !important; }
+    [data-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+    }
+}
