@@ -167,6 +167,61 @@
     </tr>
 </table>
 
+@php $products = $report['products']; @endphp
+<div class="page-break"></div>
+<h2>Ventas de productos</h2>
+<table class="kpis">
+    <tr>
+        <td><div class="kpi"><div class="muted">Ingresos por productos</div><div class="v red">{{ $money($products['summary']['revenue']) }}</div></div></td>
+        <td><div class="kpi"><div class="muted">Ventas registradas</div><div class="v">{{ $products['summary']['sales'] }}</div></div></td>
+        <td><div class="kpi"><div class="muted">Unidades vendidas</div><div class="v">{{ $products['summary']['units_sold'] }}</div></div></td>
+        <td><div class="kpi"><div class="muted">Unidades que entraron</div><div class="v">{{ $products['summary']['units_in'] }}</div></div></td>
+    </tr>
+</table>
+<table class="two" style="margin-top: 6px;">
+    <tr>
+        <td class="col">
+            <h2>Productos más vendidos</h2>
+            <table>
+                <tr><th>Producto</th><th class="num">Unid.</th><th class="num">Ingresos</th></tr>
+                @forelse ($products['top_products'] as $p)
+                    <tr><td>{{ $p['code'] }} · {{ $p['product'] }}</td><td class="num">{{ $p['units'] }}</td><td class="num">{{ $money($p['revenue']) }}</td></tr>
+                @empty
+                    <tr><td colspan="3" class="muted">Sin ventas.</td></tr>
+                @endforelse
+            </table>
+        </td>
+        <td class="col">
+            <h2>Ventas por vendedor</h2>
+            <table>
+                <tr><th>Vendedor</th><th class="num">Ventas</th><th class="num">Unid.</th><th class="num">Ingresos</th></tr>
+                @forelse ($products['by_seller'] as $p)
+                    <tr><td>{{ $p['seller'] }}</td><td class="num">{{ $p['sales'] }}</td><td class="num">{{ $p['units'] }}</td><td class="num">{{ $money($p['revenue']) }}</td></tr>
+                @empty
+                    <tr><td colspan="4" class="muted">Sin ventas.</td></tr>
+                @endforelse
+            </table>
+        </td>
+    </tr>
+</table>
+
+<h2>Movimientos de inventario</h2>
+<table>
+    <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Motivo</th><th class="num">Cant.</th><th class="num">Total</th><th class="num">Stock</th><th>Registró</th></tr>
+    @forelse (array_slice($products['movements'], -150) as $m)
+        <tr>
+            <td>{{ $m['date'] }}</td><td>{{ $m['code'] }} · {{ $m['product'] }}</td><td>{{ $m['type_label'] }}</td><td>{{ $m['reason'] }}</td>
+            <td class="num">{{ $m['type'] === 'in' ? '+' : '−' }}{{ $m['quantity'] }}</td><td class="num">{{ $m['total'] ? $money($m['total']) : '—' }}</td>
+            <td class="num">{{ $m['stock_after'] }}</td><td>{{ $m['user'] ?? '—' }}</td>
+        </tr>
+    @empty
+        <tr><td colspan="8" class="muted">Sin movimientos en este período.</td></tr>
+    @endforelse
+</table>
+@if (count($products['movements']) > 150)
+    <p class="muted">Se muestran los últimos 150 de {{ count($products['movements']) }} movimientos. El Excel incluye todos.</p>
+@endif
+
 <h2>Calificaciones de clientes</h2>
 <p>Promedio: <strong>{{ $report['ratings']['average'] ? $report['ratings']['average'] . ' de 5' : 'sin calificaciones' }}</strong> · {{ $report['ratings']['count'] }} reseñas</p>
 <table style="width: 60%;">

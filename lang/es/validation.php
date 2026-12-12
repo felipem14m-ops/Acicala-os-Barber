@@ -1,0 +1,50 @@
+<?php
+
+return [
+    'accepted' => 'Debes aceptar :attribute.',
+    'boolean' => 'El campo :attribute debe ser verdadero o falso.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'date' => ':attribute no es una fecha válida.',
+    'dimensions' => 'La imagen :attribute no tiene un tamaño válido.',
+    'email' => 'Escribe un correo electrónico válido.',
+    'enum' => 'El valor elegido para :attribute no es válido.',
+    'exists' => 'El valor elegido para :attribute no es válido.',
+    'image' => ':attribute debe ser una imagen.',
+    'in' => 'El valor elegido para :attribute no es válido.',
+    'integer' => ':attribute debe ser un número entero.',
+    'max' => [
+        'file' => ':attribute no debe pesar más de :max kilobytes.',
+        'numeric' => ':attribute no debe ser mayor que :max.',
+        'string' => ':attribute no debe tener más de :max caracteres.',
+    ],
+    'mimes' => ':attribute debe ser un archivo de tipo: :values.',
+    'min' => [
+        'numeric' => ':attribute debe ser al menos :min.',
+        'string' => ':attribute debe tener al menos :min caracteres.',
+    ],
+    'numeric' => ':attribute debe ser un número.',
+    'password' => [
+        'letters' => 'La contraseña debe tener al menos una letra.',
+        'mixed' => 'La contraseña debe tener al menos una letra mayúscula y una minúscula.',
+        'numbers' => 'La contraseña debe tener al menos un número.',
+        'symbols' => 'La contraseña debe tener al menos un símbolo.',
+        'uncompromised' => 'Esta contraseña apareció en una filtración de datos conocida. Por tu seguridad, elige otra.',
+    ],
+    'prohibited' => 'El campo :attribute no está permitido.',
+    'regex' => 'El formato de :attribute no es válido.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => ':attribute debe ser un texto.',
+    'unique' => 'Ya existe un registro con ese :attribute.',
+
+    'attributes' => [
+        'name' => 'nombre',
+        'email' => 'correo',
+        'phone' => 'celular',
+        'password' => 'contraseña',
+        'password_confirmation' => 'confirmación de contraseña',
+        'photo' => 'foto',
+        'price' => 'precio',
+        'quantity' => 'cantidad',
+        'description' => 'descripción',
+    ],
+];

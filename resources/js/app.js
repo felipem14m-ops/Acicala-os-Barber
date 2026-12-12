@@ -6,7 +6,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { MotionPlugin } from '@/Composables/motion';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} · Acicalaos Barber` : "Acicalaos Barber"),
+    title: (title) => (title ? `${title} · Acicalao's Barber` : "Acicalao's Barber"),
     resolve: async (name) => {
         const pages = import.meta.glob('./Pages/**/*.vue');
         const page = await pages[`./Pages/${name}.vue`]();

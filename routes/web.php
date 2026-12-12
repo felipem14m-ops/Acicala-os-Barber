@@ -11,6 +11,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Barber;
 use App\Http\Controllers\BarberProfileController;
 use App\Http\Controllers\Booking\AppointmentController;
@@ -32,7 +33,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/registro', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/registro', [AuthController::class, 'register'])->middleware('throttle:5,1');
+
+    // Recuperar contraseña
+    Route::get('/recuperar-contrasena', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('/recuperar-contrasena', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
+
+// Política de tratamiento de datos (Ley 1581 de 2012)
+Route::inertia('/privacidad', 'Legal/Privacy')->name('privacy');
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -71,6 +81,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/portafolio', [Barber\PortfolioController::class, 'store'])->middleware('throttle:20,1')->name('portfolio.store');
         Route::delete('/portafolio/{item}', [Barber\PortfolioController::class, 'destroy'])->name('portfolio.destroy');
         Route::get('/ganancias', Barber\EarningsController::class)->name('earnings');
+        Route::get('/productos', [Barber\ProductSaleController::class, 'index'])->name('products.index');
+        Route::post('/ventas', [Barber\ProductSaleController::class, 'store'])->middleware('throttle:60,1')->name('sales.store');
         Route::get('/reportes', [Admin\ReportController::class, 'index'])->name('reports.index');
         Route::get('/reportes/pdf', [Admin\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('reports.pdf');
         Route::get('/reportes/excel', [Admin\ReportController::class, 'excel'])->middleware('throttle:20,1')->name('reports.excel');
@@ -102,6 +114,16 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/reportes', [Admin\ReportController::class, 'index'])->name('reports.index');
         Route::get('/reportes/pdf', [Admin\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('reports.pdf');
         Route::get('/reportes/excel', [Admin\ReportController::class, 'excel'])->middleware('throttle:20,1')->name('reports.excel');
+
+        // Productos e inventario
+        Route::get('/productos', [Admin\ProductController::class, 'index'])->name('products.index');
+        Route::post('/productos', [Admin\ProductController::class, 'store'])->name('products.store');
+        Route::put('/productos/{product}', [Admin\ProductController::class, 'update'])->name('products.update');
+        Route::delete('/productos/{product}', [Admin\ProductController::class, 'destroy'])->name('products.destroy');
+        Route::post('/categorias', [Admin\ProductCategoryController::class, 'store'])->name('categories.store');
+        Route::put('/categorias/{category}', [Admin\ProductCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/categorias/{category}', [Admin\ProductCategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::post('/inventario/movimientos', [Admin\InventoryMovementController::class, 'store'])->middleware('throttle:60,1')->name('movements.store');
 
         Route::resource('barberos', Admin\BarberController::class)
             ->only(['index', 'store', 'update'])

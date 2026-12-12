@@ -33,15 +33,20 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Si el disco "public" se sirve por Laravel (Wasmer), ambos no pueden usar /storage.
+            'serve' => ! env('PUBLIC_DISK_SERVE', false),
             'throw' => false,
             'report' => false,
         ],
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // En Wasmer las fotos viven en un volumen persistente (PUBLIC_DISK_ROOT)
+            // y Laravel las sirve en /storage (PUBLIC_DISK_SERVE), sin enlace simbólico.
+            'root' => env('PUBLIC_DISK_ROOT', storage_path('app/public')),
+            // Relativa: se completa con el dominio de la petición actual (local, túnel o producción).
+            'url' => env('PUBLIC_DISK_URL', '/storage'),
+            'serve' => (bool) env('PUBLIC_DISK_SERVE', false),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

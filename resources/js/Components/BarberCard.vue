@@ -18,8 +18,8 @@ const placeholder = ['from-[#0d5933]', 'from-[#0d7333]', 'from-[#0d8c33]'];
 </script>
 
 <template>
-    <article v-spotlight v-tilt="4" class="glass-card group flex h-full flex-col gap-4 rounded-[32px] p-6 transition-[border-color,box-shadow] duration-500 hover:border-neon/40 hover:shadow-glow">
-        <Link :href="route('barbers.show', barber.id)" prefetch class="flex flex-col gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neon">
+    <article v-spotlight v-tilt="4" class="glass-card group flex h-full flex-col gap-3.5 rounded-[32px] p-5 transition-[border-color,box-shadow] duration-500 hover:border-neon/40 hover:shadow-glow">
+        <Link :href="route('barbers.show', barber.id)" prefetch class="flex flex-col gap-3.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neon">
             <div class="flex items-center gap-3.5">
                 <span class="grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-full border-2 border-neon bg-gradient-to-br from-neon to-[#05331c] shadow-[0_0_18px_rgb(34_227_107_/_0.35)] transition duration-500 group-hover:scale-105">
                     <img v-if="barber.photo_url" :src="barber.photo_url" :alt="`Foto de ${barber.name}`" loading="lazy" class="size-full object-cover" />
@@ -35,10 +35,10 @@ const placeholder = ['from-[#0d5933]', 'from-[#0d7333]', 'from-[#0d8c33]'];
                 </span>
             </div>
 
-            <p class="line-clamp-2 min-h-[2lh] text-[15px] leading-[1.55] text-muted">{{ barber.bio || barber.specialty || 'Barbero de Acicalaos Barber.' }}</p>
+            <p class="line-clamp-2 min-h-[2lh] text-[15px] leading-[1.55] text-muted">{{ barber.bio || barber.specialty || "Barbero de Acicalao's Barber." }}</p>
 
             <div class="grid grid-cols-3 gap-2" :aria-label="`Portafolio de ${barber.name}`">
-                <span v-for="(t, i) in thumbs" :key="i" class="relative h-[84px] overflow-hidden rounded-[14px] border border-white/[0.14]">
+                <span v-for="(t, i) in thumbs" :key="i" class="relative h-[clamp(56px,9svh,84px)] overflow-hidden rounded-[14px] border border-white/[0.14]">
                     <img v-if="t" :src="t.url" :alt="t.caption || `Trabajo de ${barber.name}`" loading="lazy" class="size-full object-cover transition duration-700 group-hover:scale-110" />
                     <span v-else :class="['block size-full bg-gradient-to-br to-[#05331c]', placeholder[i]]" aria-hidden="true" />
                 </span>

@@ -42,7 +42,7 @@ const since = computed(() =>
 const wa = computed(() => {
     if (!c.value?.phone) return null;
     const when = props.appointment ? ` para tu cita del ${shortDate(props.appointment.starts_at)} a las ${time(props.appointment.starts_at)}` : '';
-    return whatsappUrl(c.value.phone, `Hola ${firstName.value}, te escribo de Acicalaos Barber${when}.`);
+    return whatsappUrl(c.value.phone, `Hola ${firstName.value}, te escribo de Acicalao's Barber${when}.`);
 });
 </script>
 

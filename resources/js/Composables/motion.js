@@ -23,13 +23,29 @@ const getObserver = () => {
             for (const e of entries) {
                 if (e.isIntersecting) {
                     e.target.classList.add('is-visible');
-                    observer.unobserve(e.target);
+                } else if (e.boundingClientRect.top > 0) {
+                    // Salió por abajo: se reinicia para que vuelva a animarse al bajar de nuevo.
+                    e.target.classList.remove('is-visible');
                 }
             }
         },
-        { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+        { threshold: 0.15, rootMargin: '0px 0px -12% 0px' },
     );
     return observer;
+};
+
+// Al llegar al final de la página, lo que queda por mostrar se revela (el margen inferior
+// del observador impediría que los últimos elementos se activen nunca).
+let bottomWatch = false;
+const revealAtBottom = () => {
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        document.querySelectorAll('[data-reveal]:not(.is-visible), [data-inview]:not(.is-visible)').forEach((el) => el.classList.add('is-visible'));
+    }
+};
+const watchBottom = () => {
+    if (bottomWatch) return;
+    bottomWatch = true;
+    window.addEventListener('scroll', revealAtBottom, { passive: true });
 };
 
 export const reveal = {
@@ -42,6 +58,7 @@ export const reveal = {
             return;
         }
         getObserver().observe(el);
+        watchBottom();
     },
     unmounted(el) {
         observer?.unobserve(el);
@@ -50,6 +67,7 @@ export const reveal = {
 
 export const inview = {
     mounted(el) {
+        el.dataset.inview = '';
         if (reduced() || !('IntersectionObserver' in window)) {
             el.classList.add('is-visible');
             return;

@@ -19,17 +19,22 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         $user = User::create([...$request->safe()->only('name', 'email', 'phone', 'password'), 'role' => UserRole::Client]);
+        $user->forceFill(['data_consent_at' => now()])->save();
 
         return $this->tokenResponse($user, $request->input('device_name', 'flutter'), 201);
     }
 
     public function login(LoginRequest $request): JsonResponse
     {
+        $request->ensureIsNotRateLimited();
+
         $user = User::where('email', $request->validated('email'))->first();
 
         if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
-            throw ValidationException::withMessages(['email' => 'Correo o contraseña incorrectos.']);
+            $request->failed();
         }
+
+        $request->succeeded();
 
         if (! $user->is_active) {
             throw ValidationException::withMessages(['email' => 'Tu cuenta está desactivada. Comunícate con la barbería.']);

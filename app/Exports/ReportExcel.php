@@ -45,8 +45,10 @@ class ReportExcel
             ['Número de calificaciones', $s['reviews']],
             ['Ganancia de barberos (comisión)', $s['barber_earnings'] ?? 0],
             ['Ganancia de la barbería', $s['shop_earnings'] ?? 0],
+            ['Ventas de productos', $report['products']['summary']['revenue']],
+            ['Unidades de producto vendidas', $report['products']['summary']['units_sold']],
         ]);
-        foreach ([5, 8, 13, 18, 19] as $r) {
+        foreach ([5, 8, 13, 18, 19, 20] as $r) {
             $sheet->getStyle("B{$r}")->getNumberFormat()->setFormatCode(self::MONEY);
         }
         foreach ([10, 12] as $r) {
@@ -91,6 +93,22 @@ class ReportExcel
             ['Estrellas', 'Reseñas', '%'],
             array_map(fn ($d) => [str_repeat('★', $d['stars']), $d['count'], $d['percent']], $r['distribution']),
             percent: ['C']);
+
+        $products = $report['products'];
+        $this->sheet($book, 'Productos', 'Productos vendidos · '.$products['summary']['units_sold'].' unidades', $filters,
+            ['Código', 'Producto', 'Unidades', 'Ingresos'],
+            array_map(fn ($p) => [$p['code'], $p['product'], $p['units'], $p['revenue']], $products['top_products']),
+            money: ['D'], totals: ['C', 'D']);
+
+        $this->sheet($book, 'Vendedores', 'Ventas de productos por vendedor', $filters,
+            ['Vendedor', 'Ventas', 'Unidades', 'Ingresos'],
+            array_map(fn ($p) => [$p['seller'], $p['sales'], $p['units'], $p['revenue']], $products['by_seller']),
+            money: ['D'], totals: ['B', 'C', 'D']);
+
+        $this->sheet($book, 'Movimientos', 'Movimientos de inventario', $filters,
+            ['Fecha', 'Código', 'Producto', 'Tipo', 'Motivo', 'Cantidad', 'Precio unit.', 'Total', 'Stock final', 'Registró'],
+            array_map(fn ($m) => [$m['date'], $m['code'], $m['product'], $m['type_label'], $m['reason'], $m['quantity'], $m['unit_price'], $m['total'], $m['stock_after'], $m['user']], $products['movements']),
+            money: ['G', 'H']);
 
         $book->setActiveSheetIndex(0);
 

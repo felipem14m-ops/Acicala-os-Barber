@@ -1,0 +1,55 @@
+kind: wasmer.io/App.v0
+name: acicalaos-barber
+owner: felipemontes114
+package: .
+locality:
+  regions:
+  - fr-roub1
+env:
+  APP_NAME: Acicalao's Barber
+  APP_ENV: production
+  APP_DEBUG: 'false'
+  APP_URL: https://acicalaos-barber.wasmer.app
+  APP_TIMEZONE: America/Bogota
+  APP_LOCALE: es
+  APP_FALLBACK_LOCALE: en
+  DB_CONNECTION: mysql
+  SESSION_DRIVER: database
+  CACHE_STORE: database
+  QUEUE_CONNECTION: sync
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  MAIL_MAILER: log
+  FILESYSTEM_DISK: local
+  PUBLIC_DISK_ROOT: /data/public
+  PUBLIC_DISK_SERVE: 'true'
+  BARBERIA_SLOT_INTERVAL: '15'
+  BARBERIA_CANCELLATION_LIMIT_HOURS: '2'
+  BARBERIA_MIN_NOTICE_MINUTES: '30'
+  BARBERIA_BOOKING_HORIZON_DAYS: '30'
+  WHATSAPP_ENABLED: 'false'
+  FCM_ENABLED: 'false'
+capabilities:
+  database:
+    engine: mysql
+volumes:
+- name: fotos
+  mount: /data
+jobs:
+- name: migrar
+  trigger: post-deployment
+  action:
+    execute:
+      command: artisan
+      cli_args:
+      - migrate
+      - --database=mysql
+      - --force
+- name: sincronizar-fotos
+  trigger: post-deployment
+  action:
+    execute:
+      command: artisan
+      cli_args:
+      - storage:sincronizar-volumen
+app_id: da_R36ILtlULDzO

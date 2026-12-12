@@ -14,11 +14,11 @@
 
 /*
 |--------------------------------------------------------------------------
-| Acicalaos Barber · Sistema de diseño "Neón esmeralda"
+| Acicalao's Barber · Sistema de diseño "Neón esmeralda"
 |--------------------------------------------------------------------------
 | Verde neón del mural sobre negro profundo, superficies de vidrio translúcido
 | y brillo neón solo en las acciones principales. Sin dorado.
-| (Mismo sistema que el archivo de Figma "Acicalaos Barber · Sistema de diseño").
+| (Mismo sistema que el archivo de Figma "Acicalao's Barber · Sistema de diseño").
 */
 @theme {
     --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
@@ -198,10 +198,10 @@
         @apply text-xs leading-[1.2] font-medium tracking-[0.22em] text-neon/90 uppercase;
     }
     .display-xl {
-        @apply font-display text-[clamp(4.5rem,11vw,9.25rem)] leading-[0.95] tracking-[0.01em] text-white/90 uppercase;
+        @apply font-display text-[clamp(4rem,min(11vw,15svh),9.25rem)] leading-[0.95] tracking-[0.01em] text-white/90 uppercase;
     }
     .display-l {
-        @apply font-display text-[clamp(3rem,6.5vw,4.5rem)] leading-[0.95] tracking-[0.01em] text-white/90 uppercase;
+        @apply font-display text-[clamp(2.5rem,min(6.5vw,8.5svh),4.5rem)] leading-[0.95] tracking-[0.01em] text-white/90 uppercase;
     }
     .body-l {
         @apply text-lg leading-[1.6] text-muted;
@@ -350,8 +350,8 @@
 .line-mask > span {
     display: block;
     transform: translateY(105%);
-    transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
-    transition-delay: var(--line-delay, 0ms);
+    transition: transform 1400ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--line-delay, 0ms) + 100ms);
 }
 .is-visible .line-mask > span,
 .line-mask.is-visible > span {
@@ -367,12 +367,12 @@
 /* ---------- Efectos al hacer scroll (v-reveal) ---------- */
 [data-reveal] {
     opacity: 0;
-    transform: translate3d(0, 40px, 0) scale(0.98);
-    filter: blur(8px);
+    transform: translate3d(0, 60px, 0) scale(0.97);
+    filter: blur(10px);
     transition:
-        opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
-        transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
-        filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
+        opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 1200ms cubic-bezier(0.16, 1, 0.3, 1),
+        filter 1200ms cubic-bezier(0.16, 1, 0.3, 1);
     transition-delay: var(--reveal-delay, 0ms);
     will-change: opacity, transform;
 }

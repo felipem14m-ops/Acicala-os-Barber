@@ -47,6 +47,6 @@ class ImageStorage
 
     public static function url(?string $path): ?string
     {
-        return $path ? Storage::disk('public')->url($path) : null;
+        return $path ? url(Storage::disk('public')->url($path)) : null;
     }
 }

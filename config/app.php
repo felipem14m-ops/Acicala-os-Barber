@@ -14,7 +14,7 @@ return [
     */
 
     // Nombre comercial fijo (se muestra en títulos, correos, PDF y Excel).
-    'name' => 'Acicalaos Barber',
+    'name' => "Acicalao's Barber",
 
     /*
     |--------------------------------------------------------------------------

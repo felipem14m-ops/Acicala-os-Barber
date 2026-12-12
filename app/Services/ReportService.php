@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\MovementReason;
+use App\Enums\MovementType;
 use App\Models\Appointment;
 use App\Models\Barber;
+use App\Models\InventoryMovement;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -51,6 +54,66 @@ class ReportService
             'by_weekday' => $this->byWeekday($completed),
             'by_hour' => $this->byHour($completed),
             'ratings' => $this->ratings($appointments),
+            'products' => $this->products($from, $to, $barberId),
+        ];
+    }
+
+    /**
+     * Ventas de productos y movimientos de inventario del período.
+     * Con barbero seleccionado solo se cuentan las ventas que él registró.
+     *
+     * @return array{summary: array<string, int>, top_products: array<int, array<string, mixed>>, by_seller: array<int, array<string, mixed>>, movements: array<int, array<string, mixed>>}
+     */
+    private function products(Carbon $from, Carbon $to, ?int $barberId): array
+    {
+        $sellerUserId = $barberId ? Barber::whereKey($barberId)->value('user_id') : null;
+
+        $movements = InventoryMovement::query()
+            ->with('user:id,name')
+            ->whereBetween('created_at', [$from, $to])
+            ->when($barberId, fn ($q) => $q->where('reason', MovementReason::Sale)->where('user_id', $sellerUserId))
+            ->orderBy('created_at')
+            ->get();
+
+        $sales = $movements->where('reason', MovementReason::Sale);
+        $total = fn (InventoryMovement $m) => $m->quantity * (int) $m->unit_price;
+
+        return [
+            'summary' => [
+                'sales' => $sales->count(),
+                'units_sold' => (int) $sales->sum('quantity'),
+                'revenue' => (int) $sales->sum($total),
+                'units_in' => (int) $movements->where('type', MovementType::In)->sum('quantity'),
+            ],
+            'top_products' => $sales->groupBy('product_code')
+                ->map(fn (Collection $rows) => [
+                    'code' => $rows->first()->product_code,
+                    'product' => $rows->first()->product_name ?? '—',
+                    'units' => (int) $rows->sum('quantity'),
+                    'revenue' => (int) $rows->sum($total),
+                ])
+                ->sortByDesc('revenue')->values()->all(),
+            'by_seller' => $sales->groupBy('user_id')
+                ->map(fn (Collection $rows) => [
+                    'seller' => $rows->first()->user?->name ?? '—',
+                    'sales' => $rows->count(),
+                    'units' => (int) $rows->sum('quantity'),
+                    'revenue' => (int) $rows->sum($total),
+                ])
+                ->sortByDesc('revenue')->values()->all(),
+            'movements' => $movements->map(fn (InventoryMovement $m) => [
+                'date' => $m->created_at->format('d/m/Y g:i a'),
+                'code' => $m->product_code,
+                'product' => $m->product_name ?? '—',
+                'type' => $m->type->value,
+                'type_label' => $m->type->label(),
+                'reason' => $m->reason->label(),
+                'quantity' => $m->quantity,
+                'unit_price' => $m->unit_price,
+                'total' => $m->unit_price ? $total($m) : null,
+                'stock_after' => $m->stock_after,
+                'user' => $m->user?->name,
+            ])->values()->all(),
         ];
     }
 

@@ -41,6 +41,7 @@ const publicLinks = () => {
         { label: 'Inicio', route: 'home', section: 'inicio', url: `${home}#inicio` },
         { label: 'Servicios', route: 'home', section: 'servicios', url: `${home}#servicios` },
         { label: 'Barberos', route: 'barbers.*', href: 'barbers.index', section: 'barberos', url: onHome.value ? `${home}#barberos` : null },
+        { label: 'Productos', route: 'home', section: 'productos', url: `${home}#productos` },
         { label: 'Galería', route: 'home', section: 'galeria', url: `${home}#galeria` },
     ];
 };
@@ -59,6 +60,7 @@ const links = computed(() => {
             { label: 'Panel', route: 'admin.dashboard' },
             { label: 'Servicios', route: 'admin.services.index' },
             { label: 'Barberos', route: 'admin.barbers.index' },
+            { label: 'Productos', route: 'admin.products.index' },
             { label: 'Usuarios', route: 'admin.users.index' },
             { label: 'Pagos', route: 'admin.payments.index' },
             { label: 'Reportes', route: 'admin.reports.index' },
@@ -69,6 +71,7 @@ const links = computed(() => {
             { label: 'Inicio', route: 'barber.dashboard' },
             { label: 'Agenda', route: 'barber.agenda' },
             { label: 'Ganancias', route: 'barber.earnings' },
+            { label: 'Productos', route: 'barber.products.index' },
             { label: 'Reportes', route: 'barber.reports.*', href: 'barber.reports.index' },
             { label: 'Horario', route: 'barber.schedule.edit' },
             { label: 'Mi perfil', route: 'barber.profile.edit' },
@@ -94,7 +97,7 @@ const spy = () => {
     if (!onHome.value) return;
     const line = window.innerHeight * 0.4; // la sección que cruza el 40 % superior de la pantalla
     let current = 'inicio';
-    for (const id of ['inicio', 'servicios', 'barberos', 'galeria']) {
+    for (const id of ['inicio', 'servicios', 'barberos', 'productos', 'galeria']) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= line) current = id;
     }
@@ -149,10 +152,10 @@ const goTo = (e, l) => {
                     scrolled || !fullBleed ? 'border-white/10 bg-ink/60 shadow-glass backdrop-blur-2xl' : 'border-white/5 bg-white/[0.03] backdrop-blur-md',
                 ]"
             >
-                <Link :href="route('home')" class="group flex items-center gap-2.5 pr-2" aria-label="Acicalaos Barber, inicio">
+                <Link :href="route('home')" class="group flex items-center gap-2.5 pr-2" aria-label="Acicalao's Barber, inicio">
                     <img :src="logo" alt="" class="h-10 w-auto drop-shadow-[0_0_10px_rgba(34,227,107,0.35)] transition duration-500 group-hover:rotate-[-6deg] group-hover:scale-110" />
                     <span class="hidden leading-none sm:block">
-                        <span class="block font-display text-2xl tracking-wider text-white/90">Acicalaos</span>
+                        <span class="block font-display text-2xl tracking-wider text-white/90">Acicalao's</span>
                         <span class="block text-[10px] font-medium tracking-[0.3em] text-neon/80 uppercase">Barber</span>
                     </span>
                 </Link>
@@ -236,7 +239,7 @@ const goTo = (e, l) => {
 
         <footer v-if="!fullBleed" class="safe-bottom relative z-10 border-t border-white/5">
             <div class="safe-x mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 py-6 text-xs text-muted">
-                <span class="flex items-center gap-2"><img :src="logo" alt="" class="h-6 w-auto opacity-80" /> Acicalaos Barber</span>
+                <span class="flex items-center gap-2"><img :src="logo" alt="" class="h-6 w-auto opacity-80" /> Acicalao's Barber</span>
                 <span>Estilo que ruge · {{ new Date().getFullYear() }}</span>
             </div>
         </footer>

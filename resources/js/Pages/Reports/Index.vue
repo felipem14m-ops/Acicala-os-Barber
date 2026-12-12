@@ -81,7 +81,9 @@ const tabs = computed(() => [
     { k: 'clients', l: 'Clientes frecuentes' },
     { k: 'times', l: 'Días y horas' },
     { k: 'ratings', l: 'Calificaciones' },
+    { k: 'products', l: 'Productos' },
 ]);
+const products = computed(() => props.report.products);
 const shopPct = computed(() => (s.value.income ? Math.round((s.value.shop_earnings / s.value.income) * 100) : 0));
 </script>
 
@@ -327,6 +329,54 @@ const shopPct = computed(() => (s.value.income ? Math.round((s.value.shop_earnin
                             <BarChart v-if="hourPoints.length" class="mt-4" :points="hourPoints" color="bg-steel" height="h-44" aria-label="Cortes por hora" :format="(v) => `${v} cortes`" />
                             <p v-else class="mt-4 text-sm text-graphite">Sin datos.</p>
                         </div>
+                    </div>
+
+                    <!-- Productos -->
+                    <div v-else-if="tab === 'products'" key="products" class="mt-4 space-y-6">
+                        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                            <div class="rounded-2xl bg-white/[0.04] p-4"><p class="text-sm text-graphite">Ingresos por productos</p><p class="mt-1 text-xl font-bold text-neon">{{ money(products.summary.revenue) }}</p></div>
+                            <div class="rounded-2xl bg-white/[0.04] p-4"><p class="text-sm text-graphite">Ventas</p><p class="mt-1 text-xl font-bold">{{ products.summary.sales }}</p></div>
+                            <div class="rounded-2xl bg-white/[0.04] p-4"><p class="text-sm text-graphite">Unidades vendidas</p><p class="mt-1 text-xl font-bold">{{ products.summary.units_sold }}</p></div>
+                            <div class="rounded-2xl bg-white/[0.04] p-4"><p class="text-sm text-graphite">Unidades que entraron</p><p class="mt-1 text-xl font-bold">{{ products.summary.units_in }}</p></div>
+                        </div>
+                        <EmptyState v-if="!products.movements.length" title="Sin movimientos de productos en el período" />
+                        <template v-else>
+                            <div class="grid gap-6 lg:grid-cols-2">
+                                <div>
+                                    <h3 class="font-semibold">Productos más vendidos</h3>
+                                    <p v-if="!products.top_products.length" class="mt-3 text-sm text-graphite">Sin ventas.</p>
+                                    <ul class="mt-3 divide-y divide-white/10 text-sm">
+                                        <li v-for="p in products.top_products" :key="p.code" class="flex justify-between gap-3 py-2"><span><span class="font-mono text-xs text-neon/80">{{ p.code }}</span> {{ p.product }}</span><span class="shrink-0 text-graphite">{{ p.units }} u · <strong class="text-fg">{{ money(p.revenue) }}</strong></span></li>
+                                    </ul>
+                                </div>
+                                <div v-if="isAdmin">
+                                    <h3 class="font-semibold">Ventas por vendedor</h3>
+                                    <p v-if="!products.by_seller.length" class="mt-3 text-sm text-graphite">Sin ventas.</p>
+                                    <ul class="mt-3 divide-y divide-white/10 text-sm">
+                                        <li v-for="p in products.by_seller" :key="p.seller" class="flex justify-between gap-3 py-2"><span>{{ p.seller }}</span><span class="shrink-0 text-graphite">{{ p.sales }} ventas · <strong class="text-fg">{{ money(p.revenue) }}</strong></span></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <h3 class="font-semibold">Movimientos de inventario</h3>
+                                <table class="mt-3 w-full min-w-[720px] text-sm">
+                                    <thead class="text-left text-xs tracking-wide text-graphite uppercase">
+                                        <tr class="border-b border-white/10"><th class="py-2 pr-3">Fecha</th><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Motivo</th><th class="py-2 pr-3 text-right">Cant.</th><th class="py-2 pr-3 text-right">Total</th><th class="py-2 pr-3 text-right">Stock</th><th class="py-2">Registró</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-white/10">
+                                        <tr v-for="(m, i) in [...products.movements].reverse()" :key="i">
+                                            <td class="py-2.5 pr-3 whitespace-nowrap text-graphite">{{ m.date }}</td>
+                                            <td class="py-2.5 pr-3"><span class="font-mono text-xs text-neon/80">{{ m.code }}</span> {{ m.product }}</td>
+                                            <td class="py-2.5 pr-3">{{ m.reason }}</td>
+                                            <td :class="['py-2.5 pr-3 text-right font-semibold', m.type === 'in' ? 'text-neon' : 'text-danger']">{{ m.type === 'in' ? '+' : '−' }}{{ m.quantity }}</td>
+                                            <td class="py-2.5 pr-3 text-right">{{ m.total ? money(m.total) : '—' }}</td>
+                                            <td class="py-2.5 pr-3 text-right">{{ m.stock_after }}</td>
+                                            <td class="py-2.5 text-graphite">{{ m.user || '—' }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </template>
                     </div>
 
                     <!-- Calificaciones -->

@@ -23,9 +23,13 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): RedirectResponse
     {
+        $request->ensureIsNotRateLimited();
+
         if (! Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
-            throw ValidationException::withMessages(['email' => 'Correo o contraseña incorrectos.']);
+            $request->failed();
         }
+
+        $request->succeeded();
 
         if (! $request->user()->is_active) {
             Auth::guard('web')->logout();
@@ -48,6 +52,7 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): RedirectResponse
     {
         $user = User::create([...$request->safe()->only('name', 'email', 'phone', 'password'), 'role' => UserRole::Client]);
+        $user->forceFill(['data_consent_at' => now()])->save();
 
         Auth::login($user);
         $request->session()->regenerate();

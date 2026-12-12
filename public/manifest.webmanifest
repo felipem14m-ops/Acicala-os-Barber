@@ -1,7 +1,7 @@
 {
-    "name": "Acicalaos Barber",
-    "short_name": "Acicalaos",
-    "description": "Reserva tu corte en Acicalaos Barber.",
+    "name": "Acicalao's Barber",
+    "short_name": "Acicalao's",
+    "description": "Reserva tu corte en Acicalao's Barber.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",

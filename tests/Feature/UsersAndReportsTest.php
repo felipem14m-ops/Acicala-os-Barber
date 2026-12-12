@@ -52,7 +52,7 @@ class UsersAndReportsTest extends TestCase
     public function test_admin_creates_barber_user_with_profile(): void
     {
         $this->actingAs($this->admin)->post(route('admin.users.store'), [
-            'name' => 'Nuevo Barbero', 'email' => 'nb@x.co', 'role' => 'barber', 'is_active' => true, 'password' => 'clave1234',
+            'name' => 'Nuevo Barbero', 'email' => 'nb@x.co', 'role' => 'barber', 'is_active' => true, 'password' => 'ClaveSegura2026',
         ])->assertSessionHasNoErrors();
 
         $user = User::where('email', 'nb@x.co')->sole();
@@ -217,7 +217,7 @@ class UsersAndReportsTest extends TestCase
         unlink($file);
 
         $this->assertSame(
-            ['Resumen', 'Ingresos', 'Barberos', 'Servicios', 'Estados', 'Clientes', 'Días y horas', 'Calificaciones'],
+            ['Resumen', 'Ingresos', 'Barberos', 'Servicios', 'Estados', 'Clientes', 'Días y horas', 'Calificaciones', 'Productos', 'Vendedores', 'Movimientos'],
             $book->getSheetNames(),
         );
         $this->assertSame(90000, (int) $book->getSheetByName('Resumen')->getCell('B5')->getValue());
