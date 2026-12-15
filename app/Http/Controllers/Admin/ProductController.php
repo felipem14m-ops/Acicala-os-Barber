@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\MovementReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
+use App\Http\Resources\PaymentMethodResource;
 use App\Http\Resources\ProductResource;
 use App\Models\InventoryMovement;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\ImageStorage;
@@ -35,9 +37,14 @@ class ProductController extends Controller
                     'unit_price' => $m->unit_price,
                     'stock_after' => $m->stock_after,
                     'note' => $m->note,
+                    'payment_method' => $m->payment_method_name,
+                    'payment_reference' => $m->payment_reference,
                     'user' => $m->user?->name,
                 ]),
             'reasons' => MovementReason::options(),
+            'paymentMethods' => PaymentMethodResource::collection(
+                PaymentMethod::query()->select('payment_methods.*')->with(['creator:id,name', 'editor:id,name'])->withSalesSummary()->ordered()->get()
+            )->resolve(),
         ]);
     }
 

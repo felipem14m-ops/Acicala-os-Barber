@@ -12,6 +12,7 @@ Route::prefix('notifications')->name('notifications.')->group(function () {
     Route::get('/', [NotificationController::class, 'index'])->name('index');
     Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
     Route::patch('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    Route::get('/{id}/actor', [NotificationController::class, 'actor'])->name('actor');
     Route::patch('/{id}/read', [NotificationController::class, 'markAsRead'])->name('read');
 });
 

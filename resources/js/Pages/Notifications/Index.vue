@@ -2,11 +2,13 @@
 import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import EmptyState from '@/Components/EmptyState.vue';
-import NotifIcon from '@/Components/NotifIcon.vue';
+import NotificationAvatar from '@/Components/NotificationAvatar.vue';
+import UserProfileModal from '@/Components/UserProfileModal.vue';
 import { relative } from '@/Composables/format';
 
 const props = defineProps({ notifications: Array });
 const filter = ref('all');
+const viewing = ref(null);
 
 const unreadCount = computed(() => props.notifications.filter((n) => !n.read).length);
 const shown = computed(() => (filter.value === 'unread' ? props.notifications.filter((n) => !n.read) : props.notifications));
@@ -71,14 +73,18 @@ const fullDate = (iso) => new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium'
         <section v-for="[label, items] in groups" :key="label" class="mt-6">
             <h2 class="mb-2 text-xs font-semibold tracking-[0.2em] text-soft uppercase first-letter:uppercase">{{ label }}</h2>
             <ul class="glass-card rounded-[1.75rem] divide-y divide-white/[0.06] overflow-hidden !p-0">
-                <li v-for="n in items" :key="n.id">
-                    <button type="button" :class="['flex w-full gap-4 px-5 py-4 text-left transition hover:bg-white/[0.05]', !n.read && 'bg-neon/[0.04]']" @click="open(n)">
-                        <NotifIcon :type="n.type" />
+                <li v-for="n in items" :key="n.id" :class="['flex gap-4 px-5 py-4 transition hover:bg-white/[0.05]', !n.read && 'bg-neon/[0.04]']">
+                    <button v-if="n.actor" type="button" class="h-fit rounded-2xl transition hover:scale-105 focus-visible:ring-2 focus-visible:ring-neon" :aria-label="`Ver perfil de ${n.actor.name}`" :title="`Ver perfil de ${n.actor.name}`" @click="viewing = n">
+                        <NotificationAvatar :actor="n.actor" :type="n.type" />
+                    </button>
+                    <NotificationAvatar v-else :type="n.type" />
+                    <button type="button" class="flex min-w-0 flex-1 gap-4 text-left" @click="open(n)">
                         <span class="min-w-0 flex-1">
                             <span class="flex items-center gap-2">
                                 <span :class="['font-semibold', n.read ? 'text-fg/70' : 'text-fg/95']">{{ n.title }}</span>
                                 <span v-if="!n.read" class="size-2 rounded-full bg-neon shadow-[0_0_8px_#22e36b]" aria-label="Sin leer" />
                             </span>
+                            <span v-if="n.actor" class="mt-0.5 block text-xs font-medium text-mint/80">{{ n.actor.name }} · {{ n.actor.role_label }}</span>
                             <span class="mt-0.5 block text-sm text-muted">{{ n.body }}</span>
                             <span class="mt-1 block text-xs text-soft" :title="fullDate(n.created_at)">{{ relative(n.created_at) }}</span>
                         </span>
@@ -87,5 +93,7 @@ const fullDate = (iso) => new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium'
                 </li>
             </ul>
         </section>
+
+        <UserProfileModal :notification="viewing" @close="viewing = null" />
     </div>
 </template>

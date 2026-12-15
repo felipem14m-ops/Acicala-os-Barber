@@ -57,6 +57,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/notificaciones', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notificaciones/recientes', [NotificationController::class, 'recent'])->name('notifications.recent');
     Route::patch('/notificaciones/leer-todas', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::get('/notificaciones/{id}/remitente', [NotificationController::class, 'actor'])->name('notifications.actor');
     Route::patch('/notificaciones/{id}/leer', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     // --- Cliente: reservas ---
@@ -123,6 +124,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/categorias', [Admin\ProductCategoryController::class, 'store'])->name('categories.store');
         Route::put('/categorias/{category}', [Admin\ProductCategoryController::class, 'update'])->name('categories.update');
         Route::delete('/categorias/{category}', [Admin\ProductCategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::post('/metodos-pago', [Admin\PaymentMethodController::class, 'store'])->name('payment-methods.store');
+        Route::put('/metodos-pago/{paymentMethod}', [Admin\PaymentMethodController::class, 'update'])->name('payment-methods.update');
+        Route::patch('/metodos-pago/{paymentMethod}/estado', [Admin\PaymentMethodController::class, 'toggle'])->name('payment-methods.toggle');
+        Route::delete('/metodos-pago/{paymentMethod}', [Admin\PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
         Route::post('/inventario/movimientos', [Admin\InventoryMovementController::class, 'store'])->middleware('throttle:60,1')->name('movements.store');
 
         Route::resource('barberos', Admin\BarberController::class)

@@ -23,6 +23,7 @@ class UserController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'role' => ['nullable', 'in:client,barber,admin'],
             'status' => ['nullable', 'in:active,inactive'],
+            'per_page' => ['nullable', 'integer', 'in:12,24,48'],
         ]);
 
         $users = User::query()
@@ -30,7 +31,7 @@ class UserController extends Controller
             ->with('barber:id,user_id,photo_path')
             ->withCount('appointments')
             ->orderByDesc('created_at')
-            ->paginate(15)
+            ->paginate($filters['per_page'] ?? 12)
             ->withQueryString()
             ->through(fn (User $u) => AdminUserResource::make($u)->resolve($request));
 
@@ -40,6 +41,7 @@ class UserController extends Controller
                 'q' => $filters['q'] ?? '',
                 'role' => $filters['role'] ?? '',
                 'status' => $filters['status'] ?? '',
+                'per_page' => (int) ($filters['per_page'] ?? 12),
             ],
             'counts' => User::query()->selectRaw('role, count(*) as total')->groupBy('role')->pluck('total', 'role'),
             'roles' => collect(UserRole::cases())->map(fn ($r) => ['value' => $r->value, 'label' => $r->label()]),

@@ -13,6 +13,7 @@ import { money } from '@/Composables/format';
 const props = defineProps({
     show: Boolean,
     products: { type: Array, required: true },
+    paymentMethods: { type: Array, default: () => [] },
     product: { type: Object, default: null },
     action: { type: String, required: true },
     extra: { type: Object, default: () => ({}) },
@@ -20,7 +21,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close']);
 
-const form = useForm({ product_id: null, quantity: 1, unit_price: null, note: '' });
+const form = useForm({ product_id: null, quantity: 1, unit_price: null, payment_method_id: null, payment_reference: '', note: '' });
 const received = ref(null);
 
 watch(
@@ -28,11 +29,18 @@ watch(
     (open) => {
         if (!open) return;
         form.clearErrors();
-        form.defaults({ product_id: props.product?.id ?? null, quantity: 1, unit_price: props.product?.price ?? null, note: '' });
+        const firstMethod = activeMethods.value[0]?.id ?? null;
+        form.defaults({ product_id: props.product?.id ?? null, quantity: 1, unit_price: props.product?.price ?? null, payment_method_id: firstMethod, payment_reference: '', note: '' });
         form.reset();
         received.value = null;
     },
 );
+
+const activeMethods = computed(() => props.paymentMethods.filter((m) => m.is_active));
+const method = computed(() => activeMethods.value.find((m) => m.id === form.payment_method_id) ?? null);
+const isCash = computed(() => !!method.value?.is_cash);
+const missingReference = computed(() => !!method.value?.requires_reference && !form.payment_reference.trim());
+watch(isCash, (cash) => !cash && (received.value = null));
 
 const sellable = computed(() => props.products.filter((p) => p.is_active && p.stock > 0));
 const selected = computed(() => props.products.find((p) => p.id === form.product_id) ?? null);
@@ -105,7 +113,30 @@ const submit = () =>
                 <p class="mt-1 text-right text-xs text-graphite">{{ form.quantity || 0 }} × {{ money(unitPrice) }}</p>
             </div>
 
-            <div>
+            <fieldset>
+                <legend class="label">Método de pago</legend>
+                <p v-if="!activeMethods.length" class="text-sm text-warn">No hay métodos de pago activos. Pide al administrador que active uno.</p>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <label
+                        v-for="m in activeMethods"
+                        :key="m.id"
+                        :class="['flex min-h-11 cursor-pointer flex-col justify-center rounded-2xl px-3 py-2 text-sm ring-1 transition', form.payment_method_id === m.id ? 'bg-neon/15 text-mint ring-neon/60' : 'bg-white/[0.05] ring-white/15 hover:ring-white/30']"
+                    >
+                        <input v-model="form.payment_method_id" type="radio" :value="m.id" class="sr-only" />
+                        <span class="font-semibold">{{ m.name }}</span>
+                        <span v-if="m.requires_reference" class="text-[11px] text-graphite">Pide referencia</span>
+                    </label>
+                </div>
+                <p v-if="form.errors.payment_method_id" class="mt-1 text-sm text-danger">{{ form.errors.payment_method_id }}</p>
+            </fieldset>
+
+            <div v-if="method?.requires_reference">
+                <label class="label" for="sale-reference">Referencia / comprobante</label>
+                <input id="sale-reference" v-model="form.payment_reference" class="input" maxlength="60" required :placeholder="`N.º de transacción de ${method.name}`" />
+                <p v-if="form.errors.payment_reference" class="mt-1 text-sm text-danger">{{ form.errors.payment_reference }}</p>
+            </div>
+
+            <div v-if="isCash">
                 <label class="label" for="sale-received">Monto recibido</label>
                 <MoneyInput id="sale-received" v-model="received" placeholder="¿Con cuánto paga?" />
                 <div v-if="quickAmounts.length" class="mt-2 flex flex-wrap gap-2">
@@ -116,7 +147,7 @@ const submit = () =>
             </div>
 
             <div
-                v-if="change !== null"
+                v-if="isCash && change !== null"
                 :class="['flex items-baseline justify-between gap-3 rounded-2xl p-4', change < 0 ? 'bg-danger/15 text-danger' : 'bg-white/[0.06]']"
                 aria-live="polite"
             >
@@ -131,7 +162,7 @@ const submit = () =>
 
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <AppButton variant="ghost" @click="emit('close')">Cancelar</AppButton>
-                <AppButton type="submit" :loading="form.processing" :disabled="!selected || overStock || !form.quantity || (change !== null && change < 0)">Registrar venta</AppButton>
+                <AppButton type="submit" :loading="form.processing" :disabled="!selected || overStock || !form.quantity || !method || missingReference || (change !== null && change < 0)">Registrar venta</AppButton>
             </div>
         </form>
     </Modal>

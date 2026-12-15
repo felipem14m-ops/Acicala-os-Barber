@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\MovementReason;
 use App\Enums\MovementType;
 use App\Models\Barber;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -22,11 +23,14 @@ class ProductInventoryTest extends TestCase
 
     private User $admin;
 
+    private PaymentMethod $cash;
+
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake('public');
         $this->admin = User::factory()->admin()->create();
+        $this->cash = PaymentMethod::factory()->cash()->create();
     }
 
     public function test_admin_creates_product_with_photo_auto_code_and_initial_stock_movement(): void
@@ -70,7 +74,7 @@ class ProductInventoryTest extends TestCase
         $product = Product::factory()->withStock(5)->create(['price' => 40000]);
 
         $this->actingAs($this->admin)->post(route('admin.movements.store'), [
-            'product_id' => $product->id, 'reason' => 'sale', 'quantity' => 2,
+            'product_id' => $product->id, 'reason' => 'sale', 'quantity' => 2, 'payment_method_id' => $this->cash->id,
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(3, $product->fresh()->stock);
@@ -97,7 +101,7 @@ class ProductInventoryTest extends TestCase
         $product = Product::factory()->withStock(1)->create();
 
         $this->actingAs($this->admin)->post(route('admin.movements.store'), [
-            'product_id' => $product->id, 'reason' => 'sale', 'quantity' => 3,
+            'product_id' => $product->id, 'reason' => 'sale', 'quantity' => 3, 'payment_method_id' => $this->cash->id,
         ])->assertSessionHasErrors('quantity');
 
         $this->assertSame(1, $product->fresh()->stock);
@@ -149,7 +153,7 @@ class ProductInventoryTest extends TestCase
         $product = Product::factory()->withStock(4)->create(['price' => 25000]);
 
         $this->actingAs($barber->user)->post(route('barber.sales.store'), [
-            'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 1,
+            'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 1, 'payment_method_id' => $this->cash->id,
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(2, $product->fresh()->stock);
@@ -163,7 +167,7 @@ class ProductInventoryTest extends TestCase
         $barber = Barber::factory()->create();
         $product = Product::factory()->withStock(4)->create(['is_active' => false]);
 
-        $this->actingAs($barber->user)->post(route('barber.sales.store'), ['product_id' => $product->id, 'quantity' => 1])
+        $this->actingAs($barber->user)->post(route('barber.sales.store'), ['product_id' => $product->id, 'quantity' => 1, 'payment_method_id' => $this->cash->id])
             ->assertSessionHasErrors('product_id');
         $this->actingAs($barber->user)->post(route('admin.movements.store'), ['product_id' => $product->id, 'reason' => 'purchase', 'quantity' => 9])
             ->assertForbidden();
@@ -176,8 +180,8 @@ class ProductInventoryTest extends TestCase
         $juan = Barber::factory()->create();
         $product = Product::factory()->withStock(10)->create(['price' => 10000]);
         $inventory = app(InventoryService::class);
-        $inventory->record($product, MovementReason::Sale, 2, $juan->user);
-        $inventory->record($product, MovementReason::Sale, 3, $this->admin);
+        $inventory->record($product, MovementReason::Sale, 2, $juan->user, paymentMethod: $this->cash);
+        $inventory->record($product, MovementReason::Sale, 3, $this->admin, paymentMethod: $this->cash);
         $inventory->record($product, MovementReason::Purchase, 5, $this->admin);
 
         $range = ['from' => '2026-11-01', 'to' => '2026-11-30'];
@@ -208,7 +212,7 @@ class ProductInventoryTest extends TestCase
     public function test_product_without_stock_is_deleted_and_history_is_kept(): void
     {
         $product = Product::factory()->withStock(2)->create(['name' => 'Cera mate', 'price' => 10000]);
-        app(InventoryService::class)->record($product, MovementReason::Sale, 2, $this->admin);
+        app(InventoryService::class)->record($product, MovementReason::Sale, 2, $this->admin, paymentMethod: $this->cash);
         Storage::disk('public')->put($product->photo_path, 'img');
 
         $this->actingAs($this->admin)->delete(route('admin.products.destroy', $product))->assertSessionHasNoErrors();

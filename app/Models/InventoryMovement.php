@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InventoryMovement extends Model
 {
-    protected $fillable = ['product_id', 'product_code', 'product_name', 'user_id', 'type', 'reason', 'quantity', 'unit_price', 'stock_after', 'note'];
+    protected $fillable = ['product_id', 'product_code', 'product_name', 'user_id', 'type', 'reason', 'quantity', 'unit_price', 'payment_method_id', 'payment_method_name', 'payment_reference', 'stock_after', 'note'];
 
     protected function casts(): array
     {
@@ -25,6 +25,11 @@ class InventoryMovement extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class);
     }
 
     public function user(): BelongsTo

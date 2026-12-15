@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import NotifIcon from '@/Components/NotifIcon.vue';
+import NotificationAvatar from '@/Components/NotificationAvatar.vue';
+import UserProfileModal from '@/Components/UserProfileModal.vue';
 import Spinner from '@/Components/Spinner.vue';
 import { relative } from '@/Composables/format';
 
@@ -67,6 +68,13 @@ const openItem = async (n) => {
     }
     open.value = false;
     if (n.url) router.visit(n.url);
+};
+
+// Perfil de quien originó la notificación.
+const viewing = ref(null);
+const viewProfile = (n) => {
+    open.value = false;
+    viewing.value = n;
 };
 
 // Cerrar al hacer clic fuera o con Escape.
@@ -156,21 +164,26 @@ watch(unread, (now, before) => {
                         <p class="mt-1 text-sm text-muted">Aquí verás las citas agendadas, canceladas y reprogramadas.</p>
                     </div>
                     <ul v-else class="divide-y divide-white/[0.06]">
-                        <li v-for="n in items" :key="n.id">
+                        <li v-for="n in items" :key="n.id" :class="['flex gap-3 px-5 py-3.5 transition hover:bg-white/[0.05]', !n.read && 'bg-neon/[0.04]']">
                             <button
+                                v-if="n.actor"
                                 type="button"
-                                :class="['group flex w-full gap-3 px-5 py-3.5 text-left transition hover:bg-white/[0.05]', !n.read && 'bg-neon/[0.04]']"
-                                @click="openItem(n)"
+                                class="h-fit rounded-2xl transition hover:scale-105 focus-visible:ring-2 focus-visible:ring-neon"
+                                :aria-label="`Ver perfil de ${n.actor.name}`"
+                                :title="`Ver perfil de ${n.actor.name}`"
+                                @click="viewProfile(n)"
                             >
-                                <NotifIcon :type="n.type" />
-                                <span class="min-w-0 flex-1">
-                                    <span class="flex items-center gap-2">
-                                        <span :class="['truncate text-sm font-semibold', n.read ? 'text-fg/70' : 'text-fg/95']">{{ n.title }}</span>
-                                        <span v-if="!n.read" class="size-2 shrink-0 rounded-full bg-neon shadow-[0_0_8px_#22e36b]" aria-label="Sin leer" />
-                                    </span>
-                                    <span :class="['mt-0.5 line-clamp-2 block text-[13px] leading-snug', n.read ? 'text-muted/80' : 'text-muted']">{{ n.body }}</span>
-                                    <span class="mt-1 block text-[11px] tracking-wide text-soft uppercase">{{ relative(n.created_at) }}</span>
+                                <NotificationAvatar :actor="n.actor" :type="n.type" />
+                            </button>
+                            <NotificationAvatar v-else :type="n.type" />
+                            <button type="button" class="group min-w-0 flex-1 text-left" @click="openItem(n)">
+                                <span class="flex items-center gap-2">
+                                    <span :class="['truncate text-sm font-semibold', n.read ? 'text-fg/70' : 'text-fg/95']">{{ n.title }}</span>
+                                    <span v-if="!n.read" class="size-2 shrink-0 rounded-full bg-neon shadow-[0_0_8px_#22e36b]" aria-label="Sin leer" />
                                 </span>
+                                <span v-if="n.actor" class="mt-0.5 block truncate text-xs font-medium text-mint/80">{{ n.actor.name }} · {{ n.actor.role_label }}</span>
+                                <span :class="['mt-0.5 line-clamp-2 block text-[13px] leading-snug', n.read ? 'text-muted/80' : 'text-muted']">{{ n.body }}</span>
+                                <span class="mt-1 block text-[11px] tracking-wide text-soft uppercase">{{ relative(n.created_at) }}</span>
                             </button>
                         </li>
                     </ul>
@@ -181,5 +194,7 @@ watch(unread, (now, before) => {
                 </Link>
             </div>
         </Transition>
+
+        <UserProfileModal :notification="viewing" @close="viewing = null" />
     </div>
 </template>

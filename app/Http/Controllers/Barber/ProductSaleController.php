@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Barber;
 use App\Enums\MovementReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Barber\ProductSaleRequest;
+use App\Http\Resources\PaymentMethodResource;
 use App\Http\Resources\ProductResource;
 use App\Models\InventoryMovement;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Services\InventoryService;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +38,10 @@ class ProductSaleController extends Controller
                 'product' => $m->product_name ?? '—',
                 'quantity' => $m->quantity,
                 'total' => $m->quantity * (int) $m->unit_price,
+                'payment_method' => $m->payment_method_name,
+                'payment_reference' => $m->payment_reference,
             ]),
+            'paymentMethods' => PaymentMethodResource::collection(PaymentMethod::active()->ordered()->get())->resolve(),
             'month' => $this->totals(clone $mySales),
             'today' => $this->totals((clone $mySales)->where('created_at', '>=', now()->startOfDay())),
         ]);
@@ -56,7 +61,15 @@ class ProductSaleController extends Controller
     {
         $product = Product::findOrFail($request->validated('product_id'));
 
-        $inventory->record($product, MovementReason::Sale, $request->integer('quantity'), $request->user(), note: $request->validated('note'));
+        $inventory->record(
+            $product,
+            MovementReason::Sale,
+            $request->integer('quantity'),
+            $request->user(),
+            note: $request->validated('note'),
+            paymentMethod: PaymentMethod::findOrFail($request->validated('payment_method_id')),
+            paymentReference: $request->validated('payment_reference'),
+        );
 
         Inertia::flash('success', "Venta registrada: {$request->integer('quantity')} × {$product->name}.");
 

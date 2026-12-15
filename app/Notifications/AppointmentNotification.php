@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Appointment;
+use App\Models\User;
 use App\Notifications\Channels\FcmChannel;
 use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Bus\Queueable;
@@ -46,6 +47,8 @@ abstract class AppointmentNotification extends Notification implements ShouldQue
     {
         return [
             'appointment_id' => $this->appointment->id,
+            // Quién originó el aviso (para mostrar su foto y perfil en la campana).
+            'actor_id' => $this->actor()->id,
             'type' => $this->type(),
             'url' => $this->linkFor($notifiable),
             'title' => $this->title(),
@@ -76,6 +79,12 @@ abstract class AppointmentNotification extends Notification implements ShouldQue
         }
 
         return route('appointments.index', [], false);
+    }
+
+    /** La otra parte de la cita: el cliente si avisa al barbero; el barbero si avisa al cliente. */
+    protected function actor(): User
+    {
+        return $this->forBarber ? $this->appointment->client : $this->appointment->barber->user;
     }
 
     protected function when(): string

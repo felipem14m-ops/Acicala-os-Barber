@@ -1,10 +1,11 @@
 <script setup>
-import { ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import AppButton from '@/Components/AppButton.vue';
 import Avatar from '@/Components/Avatar.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Modal from '@/Components/Modal.vue';
+import Pagination from '@/Components/Pagination.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import { useToast } from '@/Composables/useToast';
 import { shortDate } from '@/Composables/format';
@@ -16,9 +17,16 @@ const toast = useToast();
 const q = ref(props.filters.q);
 const role = ref(props.filters.role);
 const status = ref(props.filters.status);
+const perPage = ref(props.filters.per_page ?? 12);
 const loading = ref(false);
-const reload = () =>
-    router.get(route('admin.users.index'), { q: q.value || undefined, role: role.value || undefined, status: status.value || undefined }, {
+const reload = (page = 1) =>
+    router.get(route('admin.users.index'), {
+        q: q.value || undefined,
+        role: role.value || undefined,
+        status: status.value || undefined,
+        per_page: perPage.value === 12 ? undefined : perPage.value,
+        page: page > 1 ? page : undefined,
+    }, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -29,9 +37,32 @@ const reload = () =>
 let timer;
 watch(q, () => {
     clearTimeout(timer);
-    timer = setTimeout(reload, 300);
+    timer = setTimeout(() => reload(), 300);
 });
-watch([role, status], reload);
+watch([role, status, perPage], () => reload());
+
+// --- Paginación del servidor (mismo componente que productos) ---
+const currentPage = computed({
+    get: () => props.users.current_page,
+    set: (page) => reload(page),
+});
+
+// --- Vista: tarjetas de perfil o tabla (se recuerda por navegador) ---
+const readView = () => {
+    try {
+        return localStorage.getItem('users-view') === 'table' ? 'table' : 'cards';
+    } catch {
+        return 'cards';
+    }
+};
+const view = ref(readView());
+watch(view, (v) => {
+    try {
+        localStorage.setItem('users-view', v);
+    } catch {
+        /* almacenamiento no disponible */
+    }
+});
 
 const total = (r) => (r ? props.counts[r] ?? 0 : Object.values(props.counts).reduce((s, n) => s + n, 0));
 // Plural en español: «Administrador» → «Administradores», «Cliente» → «Clientes».
@@ -115,12 +146,54 @@ const destroy = () => {
             <option value="active">Solo activos</option>
             <option value="inactive">Solo inactivos</option>
         </select>
+        <div class="flex shrink-0 rounded-full border border-white/10 p-1" role="group" aria-label="Vista">
+            <button
+                v-for="v in [{ k: 'cards', l: 'Tarjetas' }, { k: 'table', l: 'Tabla' }]"
+                :key="v.k"
+                type="button"
+                :aria-pressed="view === v.k"
+                :class="['min-h-9 rounded-full px-4 text-sm font-semibold transition', view === v.k ? 'bg-neon/15 text-neon' : 'text-muted hover:text-fg']"
+                @click="view = v.k"
+            >{{ v.l }}</button>
+        </div>
     </div>
 
     <!-- Lista -->
     <div :class="['mt-4 transition-opacity', loading && 'opacity-60']">
         <EmptyState v-if="!users.data.length" title="No hay usuarios con esos filtros" />
 
+        <!-- Tarjetas de perfil -->
+        <ul v-else-if="view === 'cards'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <li v-for="u in users.data" :key="u.id" :class="['card flex flex-col gap-4 transition', !u.is_active && 'opacity-60']">
+                <div class="flex items-center gap-4">
+                    <Avatar :src="u.avatar_url" :name="u.name" size="size-16 text-xl" rounded="rounded-3xl" class="ring-2 ring-neon/30 ring-offset-2 ring-offset-deep" />
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold text-fg">{{ u.name }} <span v-if="u.is_me" class="text-xs text-graphite">(tú)</span></p>
+                        <p class="truncate text-sm text-graphite">{{ u.email }}</p>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5">
+                            <span :class="['rounded-full px-2.5 py-0.5 text-xs font-semibold', roleStyle[u.role]]">{{ u.role_label }}</span>
+                            <span v-if="!u.is_active" class="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-semibold text-danger">Inactivo</span>
+                        </div>
+                    </div>
+                </div>
+                <dl class="grid grid-cols-3 gap-2 rounded-2xl bg-white/[0.04] px-3 py-2 text-center text-sm">
+                    <div><dt class="text-xs text-graphite">Celular</dt><dd class="truncate font-medium">{{ u.phone || '—' }}</dd></div>
+                    <div><dt class="text-xs text-graphite">Citas</dt><dd class="font-bold">{{ u.appointments_count }}</dd></div>
+                    <div><dt class="text-xs text-graphite">Registro</dt><dd class="font-medium first-letter:uppercase">{{ u.created_at ? shortDate(u.created_at) : '—' }}</dd></div>
+                </dl>
+                <div class="mt-auto flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                    <ToggleSwitch :model-value="u.is_active" :label="u.is_active ? `Desactivar a ${u.name}` : `Activar a ${u.name}`" :disabled="u.is_me" @toggle="askToggle(u)" />
+                    <div class="flex items-center gap-1">
+                        <button class="min-h-10 rounded-full px-3 py-1.5 text-sm font-medium text-mint/90 transition hover:bg-white/[0.06]" @click="open(u)">Editar</button>
+                        <button v-if="!u.is_me" class="grid size-10 place-items-center rounded-full text-danger/80 transition hover:bg-danger/10 hover:text-danger" :aria-label="`Eliminar a ${u.name}`" title="Eliminar" @click="toDelete = u">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </li>
+        </ul>
+
+        <!-- Tabla -->
         <div v-else class="overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/10">
             <table class="hidden w-full text-sm md:table">
                 <thead class="bg-charcoal text-left text-xs tracking-wide text-white/80 uppercase">
@@ -196,21 +269,17 @@ const destroy = () => {
         </div>
 
         <!-- Paginación -->
-        <nav v-if="users.last_page > 1" class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Paginación">
-            <p class="text-graphite">Mostrando {{ users.from }}–{{ users.to }} de {{ users.total }}</p>
-            <div class="flex flex-wrap gap-1">
-                <template v-for="(link, i) in users.links" :key="i">
-                    <Link
-                        v-if="link.url"
-                        :href="link.url"
-                        preserve-scroll
-                        preserve-state
-                        :class="['grid min-h-10 min-w-10 place-items-center rounded-lg px-3 py-1.5', link.active ? 'bg-neon/15 text-mint ring-1 ring-neon/50' : 'bg-white/[0.05] ring-1 ring-white/10 hover:ring-white/25']"
-                    >{{ i === 0 ? '‹' : i === users.links.length - 1 ? '›' : link.label }}</Link>
-                    <span v-else class="grid min-h-10 min-w-10 place-items-center rounded-lg px-3 py-1.5 text-graphite/50">{{ i === 0 ? '‹' : i === users.links.length - 1 ? '›' : link.label }}</span>
-                </template>
-            </div>
-        </nav>
+        <Pagination
+            v-if="users.data.length"
+            v-model:page="currentPage"
+            v-model:size="perPage"
+            :pages="users.last_page"
+            :total="users.total"
+            :from="users.from ?? 0"
+            :to="users.to ?? 0"
+            :sizes="[12, 24, 48]"
+            label="usuarios"
+        />
     </div>
 
     <!-- Crear / editar -->

@@ -8,7 +8,7 @@ import SaleModal from '@/Components/SaleModal.vue';
 import { money, relative } from '@/Composables/format';
 import { usePagination } from '@/Composables/pagination';
 
-const props = defineProps({ products: Array, sales: Array, month: Object, today: Object });
+const props = defineProps({ products: Array, sales: Array, month: Object, today: Object, paymentMethods: Array });
 
 const search = ref('');
 const category = ref('');
@@ -182,7 +182,7 @@ const openSale = (product = null) => {
                 <li v-for="s in sales" :key="s.id" class="flex items-center justify-between gap-3 py-3">
                     <span class="min-w-0">
                         <span class="block truncate font-medium">{{ s.product }}</span>
-                        <span class="text-xs text-graphite">{{ s.quantity }} {{ s.quantity === 1 ? 'unidad' : 'unidades' }} · {{ relative(s.date) }}</span>
+                        <span class="text-xs text-graphite">{{ s.quantity }} {{ s.quantity === 1 ? 'unidad' : 'unidades' }} · {{ relative(s.date) }}<template v-if="s.payment_method"> · {{ s.payment_method }}</template></span>
                     </span>
                     <strong class="shrink-0 tabular-nums">{{ money(s.total) }}</strong>
                 </li>
@@ -194,5 +194,5 @@ const openSale = (product = null) => {
         </aside>
     </div>
 
-    <SaleModal :show="saleOpen" :products="products" :product="selling" :action="route('barber.sales.store')" @close="saleOpen = false" />
+    <SaleModal :show="saleOpen" :products="products" :payment-methods="paymentMethods" :product="selling" :action="route('barber.sales.store')" @close="saleOpen = false" />
 </template>

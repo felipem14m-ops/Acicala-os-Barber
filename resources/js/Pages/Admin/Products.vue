@@ -11,13 +11,14 @@ import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import { money, relative } from '@/Composables/format';
 import { usePagination } from '@/Composables/pagination';
 
-const props = defineProps({ categories: Array, products: Array, movements: Array, reasons: Array });
+const props = defineProps({ categories: Array, products: Array, movements: Array, reasons: Array, paymentMethods: Array });
 
 const tab = ref('products');
 const tabs = [
     { key: 'products', label: 'Productos' },
     { key: 'categories', label: 'Categorías' },
     { key: 'movements', label: 'Movimientos' },
+    { key: 'payments', label: 'Métodos de pago' },
 ];
 
 // ---------- Filtros ----------
@@ -132,6 +133,34 @@ const deleteCategory = (c) => {
     if (confirm(`¿Eliminar la categoría "${c.name}"?`)) router.delete(route('admin.categories.destroy', c.id), { preserveScroll: true });
 };
 
+// ---------- Métodos de pago ----------
+const editingMethod = ref(null);
+const blankMethod = { name: '', description: '', is_cash: false, requires_reference: false, is_active: true, sort_order: 0 };
+const methodForm = useForm({ ...blankMethod });
+const openMethod = (method = null) => {
+    editingMethod.value = method ?? {};
+    methodForm.clearErrors();
+    methodForm.defaults(method ? Object.fromEntries(Object.keys(blankMethod).map((k) => [k, method[k] ?? blankMethod[k]])) : { ...blankMethod, sort_order: props.paymentMethods.length + 1 });
+    methodForm.reset();
+};
+const saveMethod = () => {
+    const opts = { preserveScroll: true, onSuccess: () => (editingMethod.value = null) };
+    editingMethod.value.id
+        ? methodForm.put(route('admin.payment-methods.update', editingMethod.value.id), opts)
+        : methodForm.post(route('admin.payment-methods.store'), opts);
+};
+const toggleMethod = (m) =>
+    router.patch(route('admin.payment-methods.toggle', m.id), {}, {
+        preserveScroll: true,
+        optimistic: (p) => ({ paymentMethods: p.paymentMethods.map((x) => (x.id === m.id ? { ...x, is_active: !x.is_active } : x)) }),
+    });
+const deleteMethod = (m) => {
+    const msg = m.sales_count
+        ? `${m.name} tiene ${m.sales_count} ventas: se desactivará para conservar el historial. ¿Continuar?`
+        : `¿Eliminar el método de pago "${m.name}"?`;
+    if (confirm(msg)) router.delete(route('admin.payment-methods.destroy', m.id), { preserveScroll: true });
+};
+
 // ---------- Venta (modal propio con total y cambio) ----------
 const saleOpen = ref(false);
 const saleProduct = ref(null);
@@ -168,6 +197,7 @@ const saveMovement = () => movementForm.post(route('admin.movements.store'), { p
             <AppButton variant="secondary" :disabled="!products.some((p) => p.is_active && p.stock)" @click="openSale()">Registrar venta</AppButton>
             <AppButton variant="secondary" :disabled="!products.length" @click="openMovement()">Entrada / ajuste</AppButton>
             <AppButton v-if="tab === 'categories'" @click="openCategory()">+ Nueva categoría</AppButton>
+            <AppButton v-else-if="tab === 'payments'" @click="openMethod()">+ Nuevo método</AppButton>
             <AppButton v-else :disabled="!activeCategories.length" @click="openProduct()">+ Nuevo producto</AppButton>
         </div>
     </div>
@@ -311,7 +341,7 @@ const saveMovement = () => movementForm.post(route('admin.movements.store'), { p
     </section>
 
     <!-- ===================== MOVIMIENTOS ===================== -->
-    <section v-else class="mt-5">
+    <section v-else-if="tab === 'movements'" class="mt-5">
         <EmptyState v-if="!movements.length" title="Sin movimientos" text="Las ventas, compras y ajustes de stock aparecerán aquí." />
         <template v-else>
             <ul class="space-y-3 md:hidden">
@@ -319,17 +349,17 @@ const saveMovement = () => movementForm.post(route('admin.movements.store'), { p
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="truncate font-semibold">{{ m.product }}</p>
-                            <p class="text-sm text-graphite">{{ m.reason }} · {{ relative(m.date) }}</p>
+                            <p class="text-sm text-graphite">{{ m.reason }} · {{ relative(m.date) }}<span v-if="m.user"> · {{ m.user }}</span></p>
                         </div>
                         <span :class="['shrink-0 font-bold', m.type === 'in' ? 'text-neon' : 'text-danger']">{{ m.type === 'in' ? '+' : '−' }}{{ m.quantity }}</span>
                     </div>
-                    <p class="mt-2 text-sm text-muted">Stock final: {{ m.stock_after }}<span v-if="m.unit_price"> · {{ money(m.unit_price * m.quantity) }}</span></p>
+                    <p class="mt-2 text-sm text-muted">Stock final: {{ m.stock_after }}<span v-if="m.unit_price"> · {{ money(m.unit_price * m.quantity) }}</span><span v-if="m.payment_method"> · {{ m.payment_method }}<template v-if="m.payment_reference"> ({{ m.payment_reference }})</template></span></p>
                 </li>
             </ul>
             <div class="card hidden overflow-x-auto p-0 md:block">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-white/10 text-graphite">
-                        <tr><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Producto</th><th class="px-5 py-3">Tipo</th><th class="px-5 py-3">Motivo</th><th class="px-5 py-3 text-right">Cant.</th><th class="px-5 py-3 text-right">Total</th><th class="px-5 py-3 text-right">Stock final</th><th class="px-5 py-3">Por</th></tr>
+                        <tr><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Producto</th><th class="px-5 py-3">Tipo</th><th class="px-5 py-3">Motivo</th><th class="px-5 py-3 text-right">Cant.</th><th class="px-5 py-3 text-right">Total</th><th class="px-5 py-3">Pago</th><th class="px-5 py-3 text-right">Stock final</th><th class="px-5 py-3">Por</th></tr>
                     </thead>
                     <tbody class="divide-y divide-white/10">
                         <tr v-for="m in movements" :key="m.id">
@@ -339,6 +369,13 @@ const saveMovement = () => movementForm.post(route('admin.movements.store'), { p
                             <td class="px-5 py-3">{{ m.reason }}</td>
                             <td :class="['px-5 py-3 text-right font-semibold', m.type === 'in' ? 'text-neon' : 'text-danger']">{{ m.type === 'in' ? '+' : '−' }}{{ m.quantity }}</td>
                             <td class="px-5 py-3 text-right">{{ m.unit_price ? money(m.unit_price * m.quantity) : '—' }}</td>
+                            <td class="px-5 py-3">
+                                <template v-if="m.payment_method">
+                                    <p>{{ m.payment_method }}</p>
+                                    <p v-if="m.payment_reference" class="font-mono text-xs text-graphite">{{ m.payment_reference }}</p>
+                                </template>
+                                <span v-else class="text-graphite">—</span>
+                            </td>
                             <td class="px-5 py-3 text-right">{{ m.stock_after }}</td>
                             <td class="px-5 py-3 text-graphite">{{ m.user || '—' }}</td>
                         </tr>
@@ -347,6 +384,67 @@ const saveMovement = () => movementForm.post(route('admin.movements.store'), { p
             </div>
         </template>
     </section>
+
+    <!-- ===================== MÉTODOS DE PAGO ===================== -->
+    <section v-else class="mt-5">
+        <EmptyState v-if="!paymentMethods.length" title="Sin métodos de pago" text="Crea métodos como Efectivo, Nequi, Daviplata o Tarjeta.">
+            <AppButton @click="openMethod()">+ Nuevo método</AppButton>
+        </EmptyState>
+        <ul v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <li v-for="m in paymentMethods" :key="m.id" :class="['card flex flex-col gap-3 transition', !m.is_active && 'opacity-60']">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-semibold">{{ m.name }}</p>
+                        <p class="text-sm text-graphite">{{ m.description || 'Sin descripción' }}</p>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap justify-end gap-1">
+                        <span v-if="m.is_cash" class="rounded-full bg-neon/10 px-2.5 py-0.5 text-xs font-semibold text-neon">Calcula cambio</span>
+                        <span v-if="m.requires_reference" class="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-semibold text-fg/80">Pide referencia</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 rounded-2xl bg-white/[0.04] px-3 py-2 text-sm">
+                    <span>Ventas: <strong>{{ m.sales_count }}</strong></span>
+                    <span class="text-right">Total: <strong class="text-neon">{{ money(m.sales_total ?? 0) }}</strong></span>
+                </div>
+                <p v-if="m.updated_by || m.created_by" class="text-xs text-graphite">
+                    {{ m.updated_by ? `Última edición: ${m.updated_by}` : `Creado por ${m.created_by}` }}<span v-if="m.updated_at"> · {{ relative(m.updated_at) }}</span>
+                </p>
+                <div class="mt-auto flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm">
+                    <ToggleSwitch :model-value="m.is_active" :label="m.is_active ? `Desactivar ${m.name}` : `Activar ${m.name}`" @toggle="toggleMethod(m)" />
+                    <div class="flex items-center gap-3">
+                        <button class="link" @click="openMethod(m)">Editar</button>
+                        <button class="link text-danger" :aria-label="`Eliminar ${m.name}`" @click="deleteMethod(m)">{{ m.sales_count ? 'Retirar' : 'Eliminar' }}</button>
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Modal método de pago -->
+    <Modal :show="!!editingMethod" :title="editingMethod?.id ? 'Editar método de pago' : 'Nuevo método de pago'" @close="editingMethod = null">
+        <form class="space-y-4" @submit.prevent="saveMethod">
+            <div>
+                <label class="label" for="pm-name">Nombre</label>
+                <input id="pm-name" v-model="methodForm.name" class="input" required maxlength="60" placeholder="Ej. Nequi" />
+                <p v-if="methodForm.errors.name" class="mt-1 text-sm text-danger">{{ methodForm.errors.name }}</p>
+            </div>
+            <div>
+                <label class="label" for="pm-desc">Descripción</label>
+                <input id="pm-desc" v-model="methodForm.description" class="input" maxlength="200" placeholder="Opcional" />
+            </div>
+            <div>
+                <label class="label" for="pm-order">Orden en el punto de venta</label>
+                <input id="pm-order" v-model.number="methodForm.sort_order" type="number" min="0" max="999" class="input sm:max-w-32" />
+            </div>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input v-model="methodForm.is_cash" type="checkbox" class="size-5 rounded" /> Es efectivo (pide monto recibido y calcula el cambio)</label>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input v-model="methodForm.requires_reference" type="checkbox" class="size-5 rounded" /> Exige número de referencia o comprobante</label>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input v-model="methodForm.is_active" type="checkbox" class="size-5 rounded" /> Activo (disponible al vender)</label>
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <AppButton variant="ghost" @click="editingMethod = null">Cancelar</AppButton>
+                <AppButton type="submit" :loading="methodForm.processing">Guardar</AppButton>
+            </div>
+        </form>
+    </Modal>
 
     <!-- Modal producto -->
     <Modal :show="!!editingProduct" :title="editingProduct?.id ? `Editar ${editingProduct.code}` : 'Nuevo producto'" max-width="max-w-2xl" @close="editingProduct = null">
@@ -432,7 +530,7 @@ const saveMovement = () => movementForm.post(route('admin.movements.store'), { p
         </form>
     </Modal>
 
-    <SaleModal :show="saleOpen" :products="products" :product="saleProduct" :action="route('admin.movements.store')" :extra="{ reason: 'sale' }" editable-price @close="saleOpen = false" />
+    <SaleModal :show="saleOpen" :products="products" :payment-methods="paymentMethods" :product="saleProduct" :action="route('admin.movements.store')" :extra="{ reason: 'sale' }" editable-price @close="saleOpen = false" />
 
     <!-- Modal movimiento -->
     <Modal :show="movementOpen" title="Entrada o ajuste de inventario" @close="movementOpen = false">

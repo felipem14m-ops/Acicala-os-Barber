@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\NotificationResource;
+use App\Services\NotificationActorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,10 +13,14 @@ use Inertia\Response;
 /** Notificaciones internas (canal database). */
 class NotificationController extends Controller
 {
+    public function __construct(private NotificationActorService $actors) {}
+
     public function index(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('Notifications/Index', [
-            'notifications' => NotificationResource::collection($request->user()->notifications()->limit(50)->get())->resolve(),
+            'notifications' => NotificationResource::collection($this->actors->attach($user->notifications()->limit(50)->get(), $user))->resolve(),
         ]);
     }
 
@@ -26,8 +31,17 @@ class NotificationController extends Controller
 
         return response()->json([
             'unread' => $user->unreadNotifications()->count(),
-            'items' => NotificationResource::collection($user->notifications()->limit(8)->get())->resolve(),
+            'items' => NotificationResource::collection($this->actors->attach($user->notifications()->limit(8)->get(), $user))->resolve(),
         ]);
+    }
+
+    /** Perfil de quien originó la notificación (JSON para el modal de la campana). */
+    public function actor(Request $request, string $id): JsonResponse
+    {
+        $profile = $this->actors->profile($request->user(), $id);
+        abort_if($profile === null, 404, 'Esta notificación no tiene un usuario asociado.');
+
+        return response()->json(['data' => $profile]);
     }
 
     public function markAsRead(Request $request, string $id): RedirectResponse

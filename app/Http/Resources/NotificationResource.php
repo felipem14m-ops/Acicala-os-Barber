@@ -16,6 +16,9 @@ class NotificationResource extends JsonResource
             'appointment_id' => $this->data['appointment_id'] ?? null,
             'type' => $this->data['type'] ?? 'info',
             'url' => $this->data['url'] ?? null,
+            'actor' => $this->relationLoaded('actor') && $this->getRelation('actor')
+                ? NotificationActorResource::make($this->getRelation('actor'))->resolve($request)
+                : null,
             'read' => $this->read_at !== null,
             'created_at' => $this->created_at->toIso8601String(),
         ];

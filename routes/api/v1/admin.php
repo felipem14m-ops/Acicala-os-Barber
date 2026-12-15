@@ -7,6 +7,7 @@
 use App\Http\Controllers\Api\V1\Admin\BarberController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\PaymentController;
+use App\Http\Controllers\Api\V1\Admin\PaymentMethodController;
 use App\Http\Controllers\Api\V1\Admin\ServiceController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -32,4 +33,8 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:30,1')->name('payments.store');
     Route::delete('/payments/{payout}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+
+    // Métodos de pago de las ventas
+    Route::apiResource('payment-methods', PaymentMethodController::class)->parameters(['payment-methods' => 'paymentMethod']);
+    Route::patch('/payment-methods/{paymentMethod}/toggle', [PaymentMethodController::class, 'toggle'])->name('payment-methods.toggle');
 });

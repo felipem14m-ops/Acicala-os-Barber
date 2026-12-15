@@ -224,4 +224,15 @@ class UsersAndReportsTest extends TestCase
         $this->assertSame('Corte', $book->getSheetByName('Servicios')->getCell('A5')->getValue());
         $this->assertSame(90000, (int) $book->getSheetByName('Ingresos')->getCell('C35')->getCalculatedValue()); // fila TOTAL
     }
+
+    public function test_users_list_is_paginated_with_selectable_page_size(): void
+    {
+        User::factory()->count(30)->create();
+
+        $this->actingAs($this->admin)->get(route('admin.users.index'))
+            ->assertInertia(fn ($page) => $page->has('users.data', 12)->where('filters.per_page', 12));
+        $this->actingAs($this->admin)->get(route('admin.users.index', ['per_page' => 24, 'page' => 1]))
+            ->assertInertia(fn ($page) => $page->has('users.data', 24)->where('filters.per_page', 24));
+        $this->actingAs($this->admin)->get(route('admin.users.index', ['per_page' => 7]))->assertSessionHasErrors('per_page');
+    }
 }

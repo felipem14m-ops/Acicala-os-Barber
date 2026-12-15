@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Appointment;
+use App\Models\User;
 
 /**
  * Aviso interno para los administradores cuando se agenda, cancela o reprograma
@@ -39,6 +40,12 @@ class AdminAppointmentActivity extends AppointmentNotification
         $a = $this->appointment;
 
         return "{$a->client->name} con {$a->barber->user->name} · {$a->service->name} · {$this->when()}.";
+    }
+
+    /** Para el administrador, quien origina la actividad es el cliente. */
+    protected function actor(): User
+    {
+        return $this->appointment->client;
     }
 
     protected function linkFor(object $notifiable): string
