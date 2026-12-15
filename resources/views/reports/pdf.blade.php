@@ -212,7 +212,7 @@
         <tr>
             <td>{{ $m['date'] }}</td><td>{{ $m['code'] }} · {{ $m['product'] }}</td><td>{{ $m['type_label'] }}</td><td>{{ $m['reason'] }}</td>
             <td class="num">{{ $m['type'] === 'in' ? '+' : '−' }}{{ $m['quantity'] }}</td><td class="num">{{ $m['total'] ? $money($m['total']) : '—' }}</td>
-            <td class="num">{{ $m['stock_after'] }}</td><td>{{ $m['user'] ?? '—' }}</td>
+            <td class="num">{{ $m['stock_final'] }}</td><td>{{ $m['user'] ?? '—' }}</td>
         </tr>
     @empty
         <tr><td colspan="8" class="muted">Sin movimientos en este período.</td></tr>

@@ -1,22 +1,22 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Sales\PaymentMethodController;
+use App\Http\Controllers\Api\V1\Ventas\MetodoPagoController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.')->group(function () {
     // Públicos
-    require __DIR__.'/api/v1/auth.php';
-    require __DIR__.'/api/v1/catalog.php';
+    require __DIR__.'/api/v1/autenticacion.php';
+    require __DIR__.'/api/v1/catalogo.php';
 
     // Autenticados (token válido y cuenta activa)
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
-        require __DIR__.'/api/v1/client.php';
-        require __DIR__.'/api/v1/notifications.php';
-        require __DIR__.'/api/v1/barber.php';
+        require __DIR__.'/api/v1/cliente.php';
+        require __DIR__.'/api/v1/notificaciones.php';
+        require __DIR__.'/api/v1/barbero.php';
         require __DIR__.'/api/v1/admin.php';
-        require __DIR__.'/api/v1/reports.php';
+        require __DIR__.'/api/v1/reportes.php';
 
         // Métodos de pago activos para registrar ventas
-        Route::get('/payment-methods', PaymentMethodController::class)->middleware('role:admin,barber')->name('payment-methods.index');
+        Route::get('/metodos-pago', MetodoPagoController::class)->middleware('role:admin,barber')->name('payment-methods.index');
     });
 });

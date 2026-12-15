@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\UsuarioResource;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,7 +41,7 @@ class HandleInertiaRequests extends Middleware
             'appName' => config('app.name'),
             'auth' => [
                 'user' => fn () => $request->user()
-                    ? UserResource::make($request->user()->load('barber'))->resolve()
+                    ? UsuarioResource::make($request->user()->load('barber'))->resolve()
                     : null,
             ],
             'unreadNotifications' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,

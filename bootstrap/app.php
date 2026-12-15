@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\Auth\AuthController;
-use App\Http\Middleware\EnsureBarberProfile;
-use App\Http\Middleware\EnsureUserHasRole;
-use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Controllers\Autenticacion\AutenticacionController;
+use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\VerificarPerfilBarbero;
+use App\Http\Middleware\VerificarRolUsuario;
+use App\Http\Middleware\VerificarUsuarioActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,13 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
-        $middleware->append(SecurityHeaders::class);
+        $middleware->append(CabecerasSeguridad::class);
         $middleware->alias([
-            'role' => EnsureUserHasRole::class,
-            'barber.profile' => EnsureBarberProfile::class,
-            'active' => EnsureUserIsActive::class,
+            'role' => VerificarRolUsuario::class,
+            'barber.profile' => VerificarPerfilBarbero::class,
+            'active' => VerificarUsuarioActivo::class,
         ]);
-        $middleware->redirectUsersTo(fn ($request) => AuthController::homeFor($request->user()));
+        $middleware->redirectUsersTo(fn ($request) => AutenticacionController::homeFor($request->user()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
